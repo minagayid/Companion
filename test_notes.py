@@ -92,5 +92,59 @@ class Replies(unittest.TestCase):
         self.assertEqual(clean_reply(' thinking\nhmm\n</think>\nI am here.', 'Chat', False, False), 'I am here.')
 
 
+class OrdinarySpeech(unittest.TestCase):
+    """The notebook against how people actually type, not how a test writes.
+    Before this corpus the reader caught 3 of the 14 real cases and raised one
+    false thread; it now catches all 14 and raises none on the neutral lines."""
+
+    CASES = [
+        ('my mum called again, she wants me to come over sunday', 'thread'),
+        ("i've been at the gym every morning this week", 'fact'),
+        ("work's been brutal, my manager keeps moving the deadline", 'fact'),
+        ("my girlfriend's name is Nour", 'fact'),
+        ('i hate my commute, two hours each way', 'fact'),
+        ('i need to finish the visa paperwork before the 30th', 'thread'),
+        ('the interview is on tuesday at 10', 'thread'),
+        ("we're moving to alexandria in september", 'fact'),
+        ('my brother is getting married in march', 'fact'),
+        ('i quit coffee last month', 'fact'),
+        ('أختي اسمها يارا', 'fact'),
+        ('أنا ساكن في الجيزة', 'fact'),
+        ('لازم أرد على أختي بكرة', 'thread'),
+        ('بحب القهوة الصبح', 'fact'),
+        ('Long day.', 'none'),
+        ('I think I am avoiding it because she will ask about the money.', 'none'),
+        ('what do you think about that', 'none'),
+        ('haha that is funny', 'none'),
+        ('I should probably go to bed', 'none'),
+    ]
+
+    def test_every_case(self):
+        for text, want in self.CASES:
+            out = guess_notes([dict(role='user', content=text)])
+            got = 'thread' if out['threads'] else 'fact' if out['facts'] else 'none'
+            self.assertEqual(got, want, f'{text!r} -> {out}')
+
+    def test_notes_keep_their_own_words(self):
+        out = guess_notes([dict(role='user', content="my girlfriend's name is Nour")])
+        self.assertEqual(out['facts'], ["My girlfriend's name is Nour."])
+
+    def test_time_is_lifted_out_of_the_thread(self):
+        out = guess_notes([dict(role='user', content='the interview is on tuesday at 10')])
+        self.assertEqual(out['threads'], [dict(what='the interview', when='tuesday at 10')])
+
+    def test_short_thread_keeps_its_time(self):
+        out = guess_notes([dict(role='user', content='my mum called again, she wants me to come over sunday')])
+        self.assertEqual(out['threads'], [dict(what='come over sunday', when='sunday')])
+
+    def test_a_passing_thought_is_not_a_thread(self):
+        out = guess_notes([dict(role='user', content='I should probably go to bed')])
+        self.assertEqual(out['threads'], [])
+
+    def test_a_verb_is_not_a_name(self):
+        out = guess_notes([dict(role='user', content='my sister is calling me again')])
+        self.assertEqual(out['facts'], [])
+
+
 if __name__ == '__main__':
     unittest.main()

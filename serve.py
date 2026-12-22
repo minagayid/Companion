@@ -259,48 +259,88 @@ def parse_notes(raw):
 
 
 FACT_RULES = [
-    (r"\bmy (?:dog|cat|sister|brother|mother|father|mum|mom|dad|friend|partner|wife|husband|son|daughter|boss|colleague|doctor)(?:'s name)? is (?:called |named )?([A-Z][\w'-]{1,20})", 'name'),
-    (r"\bmy name is ([A-Z][\w'-]{1,20})", 'name'),
-    (r"\bi (?:live|stay) in ([\w\s'-]{2,30})", 'place'),
-    (r"\bi (?:work|study) (?:at|in) ([\w\s&'-]{2,40})", 'work'),
-    (r"\bi (?:really )?(?:like|love|prefer|enjoy) ([\w\s,'-]{3,60})", 'like'),
-    (r"\bi (?:really )?(?:hate|dislike|avoid|can't stand) ([\w\s,'-]{3,60})", 'dislike'),
-    (r"\bi(?:'m| am) (\d{2}) years old", 'age'),
+    # People and their names. The name has to be capitalised in what they wrote,
+    # which is checked against the original text below.
+    dict(pattern=r"\bmy (?:dog|cat|sister|brother|mother|father|mum|mom|dad|friend|partner|girlfriend|boyfriend|wife|husband|son|daughter|boss|manager|colleague|doctor|landlord)(?:'s name)? is (?:called |named )?([\w'-]{2,20})", name=True),
+    dict(pattern=r"\bmy name is ([\w'-]{2,20})", name=True),
+    # Places, work, changes of address
+    dict(pattern=r"\bi (?:live|stay) in ([\w\s'-]{2,30})"),
+    dict(pattern=r"\bwe(?:'re| are) moving to ([\w\s'-]{2,30})"),
+    dict(pattern=r"\bi (?:work|study) (?:at|in) ([\w\s&'-]{2,40})"),
+    # Tastes and habits
+    dict(pattern=r"\bi (?:really )?(?:like|love|prefer|enjoy) ([\w\s,'-]{3,60})"),
+    dict(pattern=r"\bi (?:really )?(?:hate|dislike|avoid|can't stand) ([\w\s,'-]{3,60})"),
+    dict(pattern=r"\bi (?:quit|gave up|stopped) ([\w\s,'-]{3,40})"),
+    dict(pattern=r"\bi(?:'m| am) (\d{2}) years old"),
+    dict(pattern=r"\bi(?:'ve| have) been ([\w\s,'-]{3,50})"),
+    # Situations with other people
+    dict(pattern=r"\bmy ([\w]+) (?:keeps|always|never) ([\w\s,'-]{3,50})"),
+    dict(pattern=r"\bmy ([\w]+) is getting married(?: ([\w\s'-]{0,20}))?"),
+    # Egyptian Arabic, the language the voice and the prompt already support
+    dict(pattern=r"اسمي\s+[\w]+"),
+    dict(pattern=r"(?:أختي|أخويا|أخي|صحبي|صاحبي|صاحبتي|مراتي|جوزي|ماما|بابا|ابني|بنتي)\s+اسمه[اأ]?\s+[\w]+"),
+    dict(pattern=r"(?:أنا\s+)?ساكن\s+في\s+[\w\s]{2,20}"),
+    dict(pattern=r"بحب\s+[\w\s]{3,40}"),
+    dict(pattern=r"بكره\s+[\w\s]{3,40}"),
 ]
+
+# Threads are things left unfinished. `what` is the group that names the thing;
+# `when` is a group when the time sits in a different place than usual.
 THREAD_RULES = [
-    r"\bi (?:need|have|got) to ([\w\s,'-]{3,70})",
-    r"\bi(?:'m| am) (?:going|planning) to ([\w\s,'-]{3,70})",
-    r"\bi (?:will|'ll|should|ought to|have to) ([\w\s,'-]{3,70})",
+    dict(pattern=r"\bi (?:need|have|got) to ([\w\s,'-]{3,70})", what=1),
+    dict(pattern=r"\bi(?:'m| am) (?:going|planning) to ([\w\s,'-]{3,70})", what=1),
+    dict(pattern=r"\bi (?:will|'ll|should|ought to|have to) ([\w\s,'-]{3,70})", what=1),
+    dict(pattern=r"\b(?:she|he|they|mum|mom|dad|my [\w]+) (?:wants|asked|told) me to ([\w\s,'-]{3,60})", what=1),
+    dict(pattern=r"\b((?:the|my) (?:interview|appointment|exam|test|scan|meeting|call|wedding|move|deadline|results?))[^.!?]{0,30}?(?:is|are)\s+(?:on\s+)?([\w\s,:]{3,40})", what=1, when=2),
+    dict(pattern=r"لازم\s+([\w\s]{3,60})", what=1),
 ]
-WHEN = re.compile(r"\b(today|tonight|tomorrow|this week|next week|this weekend|next month|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|on friday|in (?:january|february|march|april|may|june|july|august|september|october|november|december))\b", re.I)
+
+# A thread that starts like this is a passing thought, not something to follow up.
+THREAD_SKIP = re.compile(r'^(?:probably|maybe|just|not|also|still|really|kind of|sort of)\b', re.I)
+
+WHEN = re.compile(
+    r"\b(today|tonight|tomorrow|this week|next week|this weekend|next month|"
+    r"sunday|monday|tuesday|wednesday|thursday|friday|saturday|"
+    r"in (?:january|february|march|april|may|june|july|august|september|october|november|december))\b"
+    r"|(النهارده|بكرة|بكره|الأسبوع الجاي|الشهر الجاي)", re.I)
 
 
 def guess_notes(messages):
     """Read the player's own words for things worth offering to remember.
-    Nothing is kept: the player sees each guess and decides. Cheap enough to run every turn."""
+    Nothing is kept: the player sees each guess and decides. Cheap enough to run on every turn."""
     text = ' '.join(str(m.get('content', '')) for m in messages if m.get('role') == 'user')[-4000:]
     facts, threads = [], []
-    for pattern, kind in FACT_RULES:
-        for match in re.finditer(pattern, text, re.I):
-            if len(match.group(1).strip(' .,')) < 2:
-                continue
-            # Their own words, tidied, so a note never says more than they did.
+    for rule in FACT_RULES:
+        for match in re.finditer(rule['pattern'], text, re.I):
+            if rule.get('name'):
+                named = match.group(1)
+                if not named[:1].isupper():      # "my sister is calling" is not a name
+                    continue
             sentence = re.sub(r'\s+', ' ', match.group(0)).strip(' .,')
+            if len(sentence) < 6:
+                continue
             sentence = sentence[0].upper() + sentence[1:] + '.'
             if sentence not in facts:
                 facts.append(sentence[:200])
-    for pattern in THREAD_RULES:
-        for match in re.finditer(pattern, text, re.I):
-            what = re.sub(r'\s+', ' ', match.group(1)).strip(' .,')
-            if len(what) < 4 or len(what.split()) > 12:
+    for rule in THREAD_RULES:
+        for match in re.finditer(rule['pattern'], text, re.I):
+            what = re.sub(r'\s+', ' ', match.group(rule['what'])).strip(' .,')
+            if len(what) < 4 or len(what.split()) > 12 or THREAD_SKIP.match(what):
                 continue
-            when = WHEN.search(match.group(0))
-            stamp = when.group(1).lower() if when else ''
-            if stamp:
-                what = re.sub(r'\b' + re.escape(when.group(1)) + r'\b', '', what, flags=re.I)
-                what = re.sub(r'\s+', ' ', what).strip(' ,.')
-            item = dict(what=what[:140], when=stamp)
-            if not any(x['what'] == item['what'] for x in threads):
+            stamp = ''
+            if rule.get('when'):
+                stamp = re.sub(r'\s+', ' ', match.group(rule['when'])).strip(' .,')[:40]
+            else:
+                found = WHEN.search(match.group(0))
+                if found:
+                    stamp = found.group(0).strip()
+                    trimmed = re.sub(r'\b' + re.escape(found.group(0)) + r'\b', '', what, flags=re.I)
+                    trimmed = re.sub(r'\s+', ' ', trimmed).strip(' ,.')
+                    # "Did you get to come over" reads worse than "come over sunday".
+                    if len(trimmed.split()) >= 3:
+                        what = trimmed
+            item = dict(what=what[:140], when=stamp.lower())
+            if what and not any(x['what'] == item['what'] for x in threads):
                 threads.append(item)
     return dict(facts=facts[:3], threads=threads[:2])
 

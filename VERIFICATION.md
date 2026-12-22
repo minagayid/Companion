@@ -19,6 +19,14 @@ All three are non-silent (RMS 4 500-6 800). In the browser the analyser driven b
 - With a model: `python smoke.py`. Complete, but on one core a single reply can take a minute, so the whole run is slow.
 - Scripted: start the server with `COMPANION_MODEL=none.gguf python serve.py` and run `python smoke.py`. It covers the same surface except the model's own output, asserts the scripted reply is labelled, and finishes in about twenty seconds. This is the run used to check the notebook and the voice above: it reported two noticed facts (`My dog is called Biscuit.`, `I live in Alexandria.`) and one `/speak` request from the preview button.
 
+## The notebook on ordinary speech
+
+A corpus of 19 lines - how someone actually types to a companion, plus neutral lines that must produce nothing - is in `test_notes.py` (`OrdinarySpeech`). Before the wider rules it read 3 of the 14 real cases and raised one false thread from "I should probably go to bed"; it now reads all 14 and raises none on the neutral lines. It also stopped calling a verb a name ("my sister is calling me" used to become the fact "My sister is calling.").
+
+What it reads: names and relationships, places, a move, work, tastes, habits, ages, routines, situations with other people ("my manager keeps moving the deadline"), and the same shapes in Egyptian Arabic (اسمي، أختي اسمها، ساكن في، بحب، بكره). Threads come from intentions and requests ("I need to", "she wants me to"), and from dated appointments ("the interview is on tuesday at 10" becomes the thread `the interview` with `tuesday at 10` attached). A time inside a long thread is lifted out; inside a short one it stays, because "Did you get to come over sunday" reads better than "Did you get to come over".
+
+What it still misses, honestly: anything phrased without those shapes, facts stated as questions, and most third-person narration. It is a reader of patterns, not a listener; the model pass, when the model is loaded, is what covers the rest.
+
 ## Measured speed on this machine (one CPU core, 2 GB RAM)
 
 `python bench.py`, three ordinary turns, lite model `Qwen3-0.6B-Q8_0`:
