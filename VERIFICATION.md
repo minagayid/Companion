@@ -47,9 +47,22 @@ The same two-turn conversation ("my colleague took credit for my project", "I do
 
 What is in the code now: a stripper for the lines a companion would never say ("let me know if there is anything else", "I'm here to help"), a per-mode contract checked on the finished reply, and one retry with a tighter instruction when the contract fails. The contract is unit-tested (six checks). At 0.6B the retry does not rescue Give advice or Chat; whether the 4B keeps them is exactly the measurement that needs the bigger machine.
 
-Until that is answered, the modes are honest about less than their labels claim: Just listen is real, Give advice falls back to a labelled scripted step when the model refuses to give one, and Chat is the prompt's intention rather than an enforced shape.
+Chat is now enforced the same way Just listen is: the finished reply is checked for a question, one retry is allowed, and if it still will not ask, the reply is withheld and the app says "scripted reply · the model could not hold this mode" rather than pretending. Against the 0.6B that is what happens on ordinary complaints - the honest outcome, not a good one.
 
-## Measured speed on this machine (one CPU core, 2 GB RAM)
+So the state is: Just listen holds on the model's own output, Give advice and Chat fall back to their labelled scripted lines when the model will not hold the shape, and nothing in the interface claims otherwise.
+
+## Barge-in and dictation, run with a recorded microphone
+
+`test_bargein.py` gives headless Chrome a recorded 16 kHz clip as its microphone (`--use-file-for-fake-audio-capture`) and does what a person does.
+
+- Three sentences were queued for speech (the way a streamed reply arrives) and the first was playing when the microphone was tapped.
+- The audio stopped in 0.01 s. Three seconds later nothing had resumed: no new `/speak` call, the mouth stayed at zero, and the queue reported zero, so no sentence behind the interruption came back.
+- The interruption became dictation: Whisper transcribed the clip to "My favorite color is green and I live near the ocean." and put it in the composer as a draft. The message did not send itself.
+- The next turn spoke from a clean queue.
+
+Two caveats, both about the test rather than the app: Chrome loops the fake capture file, so the three-second recording contains the phrase three times; and the run used the scripted reply path, so the sentences spoken were fed to the speech queue directly rather than arriving from the model.
+
+## Do the three modes change anything? (measured, and the answer is uncomfortable)
 
 `python bench.py`, three ordinary turns, lite model `Qwen3-0.6B-Q8_0`:
 

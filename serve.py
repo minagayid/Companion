@@ -263,16 +263,17 @@ def contract(mode, text):
 
 
 def enforce(mode, text, strict_cue, spec, llm, arabic):
-    """One retry with a tighter instruction when the reply breaks its mode."""
+    """Hold the reply to what its mode promises. Returns (reply, broke).
+
+    A mode that cannot be kept is worse than a mode that is honest: when the
+    model will not hold the shape after one retry, this returns nothing and the
+    app says so in its own labelled line instead of pretending.
+    """
     original = text.strip()
     cleaned = strip_assistant_speak(original)
-    if not cleaned:
-        # The whole reply was assistant-speak. Better to hand nothing back and let
-        # the app use its labelled scripted line than to say it out loud.
-        cleaned = ''
     ok, _ = contract(mode, cleaned)
     if ok:
-        return cleaned
+        return cleaned, False
     try:
         second = llm(spec['prompt'].replace(spec['prompt'][:0], '') + strict_cue,
                      max_tokens=spec['max_tokens'], temperature=.5, top_p=.9,
@@ -280,10 +281,10 @@ def enforce(mode, text, strict_cue, spec, llm, arabic):
         raw_retry = clean_reply(second['choices'][0]['text'], mode, spec['recall'], arabic)
         retried = strip_assistant_speak(raw_retry)
         if retried and contract(mode, retried)[0]:
-            return retried
-        return cleaned
+            return retried, False
     except Exception:
-        return cleaned
+        pass
+    return '', True
 
 
 def chat(data):
@@ -294,8 +295,8 @@ def chat(data):
     arabic = bool(re.search('[ء-ي]', str(data['messages'][-1]['content'])))
     last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1]) if m.get('role') == 'assistant'), '')
     reply = clean_reply(out['choices'][0]['text'], spec['mode'], spec['recall'], arabic)
-    reply = enforce(spec['mode'], reply, STRICT.get(spec['mode'], ''), spec, llm, arabic)
-    return dict(reply=dedupe_opening(reply, last_said))
+    reply, broke = enforce(spec['mode'], reply, STRICT.get(spec['mode'], ''), spec, llm, arabic)
+    return dict(reply=dedupe_opening(reply, last_said), broke_mode=broke)
 
 
 def parse_notes(raw):
@@ -559,10 +560,11 @@ class Studio(BaseHTTPRequestHandler):
                 return
             last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1])
                               if m.get('role') == 'assistant'), '')
-            final = dedupe_opening(enforce(spec['mode'], clean_reply(raw, spec['mode'], spec['recall'], arabic),
-                                           STRICT.get(spec['mode'], ''), spec, llm, arabic), last_said)
+            kept, broke = enforce(spec['mode'], clean_reply(raw, spec['mode'], spec['recall'], arabic),
+                                  STRICT.get(spec['mode'], ''), spec, llm, arabic)
+            final = dedupe_opening(kept, last_said)
             ms = max(1, int((time.monotonic() - started) * 1000))
-            emit(dict(type='done', text=final,
+            emit(dict(type='done', text=final, fallback='mode' if broke else None,
                       meta=dict(ms=ms, tokens=tokens, tok_s=round(tokens / (ms / 1000), 1))))
 
     # ── notes ───────────────────────────────────────────

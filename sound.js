@@ -2,6 +2,8 @@
 let audio, source, serial = 0, recorder, recordId = 0
 let queue = [], pumping = false, buffer = '', resolveActive = null
 window.mouth = () => [0, 0, 0]
+// Small hook so the browser test can see what is still waiting to be spoken.
+window.speechQueue = () => queue.length
 
 function loadVoices(info) {
   const names = { lessac: 'Lessac · English', ryan: 'Ryan · English', kareem: 'Kareem · Arabic' }

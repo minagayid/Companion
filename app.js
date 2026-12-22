@@ -234,7 +234,7 @@ async function send(text, repeat = false) {
   typingNode = typing()
 
   const id = epoch
-  let reply = '', node = null, meta = null, scripted = false
+  let reply = '', node = null, meta = null, scripted = false, brokeMode = false
   const ensure = () => {
     if (!node) {
       typingNode && typingNode.remove()
@@ -271,6 +271,7 @@ async function send(text, repeat = false) {
           if ($('read').checked) enqueueSpeech(ev.text)
         } else if (ev.type === 'done') {
           reply = ev.text || reply; meta = ev.meta || null
+          brokeMode = !!ev.fallback
         } else if (ev.type === 'error') {
           throw new Error(ev.message || 'runtime error')
         }
@@ -297,7 +298,10 @@ async function send(text, repeat = false) {
   write(KEY.log, log); write(KEY.seen, Date.now())
   if (scripted) {
     const flag = document.createElement('div')
-    flag.className = 'flag'; flag.textContent = 'scripted reply · the local model is not running'
+    flag.className = 'flag'
+    flag.textContent = brokeMode
+      ? 'scripted reply · the model could not hold this mode'
+      : 'scripted reply · the local model is not running'
     el.append(flag)
   } else if (meta) {
     const flag = document.createElement('div')

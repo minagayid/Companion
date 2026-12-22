@@ -43,6 +43,7 @@ Notes are read two ways: a set of plain patterns over your own words, which alwa
 - With the local server running, install Playwright and Chromium separately and run `python smoke.py`. It walks the whole surface: opening line, a real exchange, memory surviving a reload, the notebook, drafting a memory, starting over, Look and Outfit, speech activity when voices are installed, and the 360-pixel layout. Set TEST_CHROME to use a specific browser, CAPTURE=1 for screenshots in /tmp.
 - `python bench.py` times the model on your own machine while the app runs: first word, total, tokens per second, and the replies it gave.
 - `python test_checkin.py` (server running, Playwright installed) checks that the check-in reads the room and that its timing is not a metronome.
+- `python test_bargein.py` (server running, Playwright, Piper voices, Whisper files) gives the browser a recorded clip as its microphone, interrupts mid-sentence, and checks that nothing queued resumes and that the interruption becomes a dictation draft. Set FAKE_MIC to a 16 kHz mono WAV.
 
 ## Licensing
 
