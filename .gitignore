@@ -1,0 +1,7 @@
+.venv/
+.model
+models/
+voices/
+*.part
+__pycache__/
+*.log

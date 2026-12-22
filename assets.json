@@ -1,0 +1,50 @@
+{
+  "models/Qwen3-0.6B-Q8_0.gguf": {
+    "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+  },
+  "models/Qwen3-4B-Q4_K_M.gguf": {
+    "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf"
+  },
+  "models/whisper/config.json": {
+    "sha256": "a73a28cdfe1c43ccc7202fa333d1f89c202477271407ae9a7f19afa52039cac8",
+    "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/main/config.json"
+  },
+  "models/whisper/model.bin": {
+    "sha256": "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1",
+    "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/main/model.bin"
+  },
+  "models/whisper/tokenizer.json": {
+    "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+    "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/main/tokenizer.json"
+  },
+  "models/whisper/vocabulary.txt": {
+    "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+    "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/main/vocabulary.txt"
+  },
+  "voices/ar_JO-kareem-medium.onnx": {
+    "sha256": "4b8adef5312e5fce20abb2b10a2426f423b83a662e1dbb32aa12127a4af38bca",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx"
+  },
+  "voices/ar_JO-kareem-medium.onnx.json": {
+    "sha256": "09f4f2134f392f7bd006708252bead7e0b836c51d368df0133dbd0f8efce3f22",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json"
+  },
+  "voices/en_US-lessac-medium.onnx": {
+    "sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx"
+  },
+  "voices/en_US-lessac-medium.onnx.json": {
+    "sha256": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json"
+  },
+  "voices/en_US-ryan-medium.onnx": {
+    "sha256": "33b53106e049f68a51f014e4fa10bf5a04e0f7d6668692dc05228cc4554c1d71",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx"
+  },
+  "voices/en_US-ryan-medium.onnx.json": {
+    "sha256": "d29061675e660113d51f81650e922134d94cab750271f9ce2bcb05121f925a60",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx.json"
+  }
+}

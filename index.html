@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Companion • Companion studio</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f5ef;color:#193d38;font:16px system-ui;margin:0 auto;max-width:1100px;padding:0 4%}header,nav,.row,form{display:flex;gap:10px;align-items:center}header{justify-content:space-between;padding:24px 0}strong,h1{font:normal 36px Georgia;letter-spacing:-1.4px;margin:0}strong:before{content:'✿';color:#c05942;margin-right:8px}small,p{font-size:14px;line-height:1.5;color:#53685f}main{display:grid;grid-template-columns:45% 55%;background:white;border-radius:28px;overflow:hidden;box-shadow:0 14px 45px #40352810;border:1px solid #e6e3da}aside{position:relative;background:linear-gradient(#96cacc,#ffdeb2 56%,#ed9980);min-height:620px;overflow:hidden}svg{position:absolute;width:100%;height:100%}article{padding:28px;min-width:0}button,select,input{font:inherit;color:inherit;border-radius:14px;border:1px solid #dce1da;padding:11px;background:white;min-width:0;max-width:100%;accent-color:#245b50}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{border-color:#286c60}button:disabled{opacity:.55}button[aria-pressed=true],.go{background:#204e44;color:white;border-color:#204e44}nav{margin-bottom:24px;background:#f4f4ee;padding:5px;border-radius:18px;gap:2px}nav button{flex:1;border:0;background:none;padding:11px 3px}[hidden]{display:none!important}label{display:grid;gap:7px;font-size:14px;font-weight:600;margin-top:18px;min-width:0}input,select{width:100%;font-size:16px;font-weight:400}input[type=color]{height:44px;padding:4px;cursor:pointer}input[type=checkbox]{width:auto}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.row>*{flex:1}.tag{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#fffaf0ed;border-radius:30px;padding:9px 18px;white-space:nowrap;font-size:14px}#log{height:275px;overflow:auto;margin:14px 0}#log div{background:#edf4ef;padding:12px 16px;border-radius:18px 18px 18px 3px;margin:8px 0;width:fit-content;max-width:88%;overflow-wrap:anywhere;line-height:1.45}#log .me{background:#ffeadc;margin-left:auto;border-radius:18px 18px 3px 18px}footer{padding:18px 0}#next{width:100%;margin-top:24px}#clear{float:right}#status{display:block;margin:10px 0}.eyes{transform-origin:0 101px;animation:blink 6s infinite}@keyframes blink{0%,94%,98%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:730px){main{display:block}aside{min-height:0;height:35svh}article{padding:16px}header{padding:12px 0}strong,h1{font-size:28px}.tag{left:9px;transform:none;font-size:12px;padding:6px 9px;bottom:8px}nav{margin-bottom:16px}#log{height:26svh}button{padding:10px 7px}}
+#viewport{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#views{position:absolute;left:12px;top:12px;display:flex;gap:4px}#views button{padding:8px;background:#fffdf0df}#views button[aria-pressed=true]{background:#204e44}#facts .row{margin:10px 0}#facts input{flex:5}#engine{max-width:49%;text-align:right}#badge{position:absolute;top:60px;left:12px;background:#ffffffdd;border-radius:12px;padding:4px}#badge:empty{display:none}nav button{font-size:13px} @media(max-width:460px){strong{font-size:23px}nav button{font-size:12px}#engine{font-size:11px}#views{flex-direction:column}#views button{padding:6px}#badge{top:auto;bottom:5px}}</style>
+<header><strong>Companion</strong><small id="engine">Scripted demo</small></header>
+<main><aside>
+<svg viewBox="0 0 430 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<circle cx="309" cy="175" r="98" fill="#fff1c8"/><path fill="#fff8e4" opacity=".6" d="M-30 185Q15 153 51 166Q88 85 144 161Q215 146 220 185Z M265 240Q300 197 351 215Q410 123 470 240Z"/>
+<path fill="#b58e86" d="M0 330Q100 214 200 311T430 262V430H0Z"/>
+<path fill="#568682" d="M0 272Q98 314 165 375Q336 285 430 310V398H0Z"/>
+<path fill="#8fc1b8" d="M0 371H430V600H0Z"/>
+<path stroke="#fce7be" stroke-width="4" stroke-linecap="round" d="M240 385h125m-90 15h102m-75 16h95m-142 13h85M25 402h80m-26 35h51"/>
+<path fill="#345f53" d="M0 365Q54 430 178 483Q369 453 430 410V660H0Z"/>
+<path fill="#86a374" d="M0 511Q247 448 430 519V660H0Z"/>
+<g id="flora"></g></svg>
+<svg id="portrait" viewBox="0 0 430 640" role="img" aria-label="Your customized companion"></svg>
+<canvas id="viewport" hidden aria-label="3D companion. Drag to turn."></canvas><div id="views"><button id="view3">3D</button><button id="flat">2D</button><button id="zoom">Full body</button></div><small id="badge">Loading 3D…</small><b class="tag" id="tag"></b></aside>
+<article><nav></nav>
+<section><h1>Meet your companion</h1><small>3D uses one adjustable face and tied or cropped hair. Try 2D for more styles.</small>
+<div class="grid"><label>Name<input id="nick" maxlength="16" value="Mira"></label><label>Gender<select id="gender"><option>Female<option>Male</select></label>
+<label>Height <output id="cm"></output><input type="range" id="height" min="145" max="205" value="178"></label>
+<label>Body size<small>Slender to broad</small><input type="range" id="build" min="77" max="135" value="100"></label>
+<label>Skin tone<input type="color" id="skin" value="#f4d6c2"></label><label>Eye color<input type="color" id="eye" value="#37867b"></label>
+<label>Hair<select id="hair"><option>Waves<option>Crop<option>Bob<option>Bun<option>Shaved</select></label><label>Hair color<input type="color" id="base" value="#382437"></label>
+<label id="facialLabel" hidden>3D facial hair<select id="facial"><option>Stubble<option>Clean<option>Beard</select></label><label>Dye style<select id="styleDye"><option>Dip dye<option>Full color<option>Natural</select></label><label>Hair dye<input type="color" id="dye" value="#ac4850"></label></div></section>
+<section hidden><h1>Dress for the day</h1><p>3D shorts and skirts layer over leggings. Switch to 2D for illustrated styles and freckles.</p><div class="grid">
+<label>Top<select id="topwear"><option>Cardigan<option>Sweater<option>Striped</select></label><label>Top color<input type="color" id="shirt" value="#df7049"></label>
+<label>Bottom<select id="bottom"><option>Trousers<option>Skirt<option>Shorts</select></label><label>Bottom color<input type="color" id="pants" value="#283e50"></label>
+<label>Footwear<select id="shoe"><option>Sneakers<option>Boots</select></label><label>Shoe color<input type="color" id="sole" value="#fff2d5"></label>
+<label>Glasses<select id="specs"><option>None<option>Round<option>Square</select></label><label>Accessory<select id="extra"><option>None<option>Gold hoops<option>Freckles<option>Beard</select></label></div></section>
+<section hidden><h1>Find their voice</h1>
+<div class="grid"><label>Mood<select id="mood"><option>Warm<option>Enthusiastic<option>Quiet<option>Playful</select></label><label>Voice tone<select id="tone"><option>Soft<option>Bright<option>Deep<option>Natural</select></label></div>
+<label>Local voice<select id="voice"></select></label>
+<label>Dictation language<select id="lang"><option value="en-US">English (US)<option value="en-GB">English (UK)<option value="ar-EG">Arabic (Egypt)</select></label>
+<p>Piper runs on this computer. Arabic replies use Kareem automatically. Tone changes pace and pitch.</p>
+<div class="row"><button id="preview">Hear sample</button><button id="stop">Stop audio</button></div>
+<label><span><input type="checkbox" id="read"> Read replies aloud</span></label></section>
+<section hidden><button id="clear">Clear chat</button><h1 id="chatname"></h1>
+<p>What would help right now?</p><div class="row" id="modes"><button>Just listen</button><button>Give advice</button><button>Chat</button></div>
+<button id="silence">Stop voice</button> <button id="pin" disabled>Save a memory</button><div id="log" role="log"></div>
+<form><input dir="auto" id="msg" maxlength="1400" required placeholder="What’s on your mind?" aria-label="Message"><button type="button" id="mic">Mic</button><button class="go" id="send">Send</button></form>
+<p>Local dictation fills a draft. Review before sending. Only facts saved in Memory survive a reload.</p></section>
+<section hidden><h1>Memory</h1><p>Save up to 12 facts for future conversations. Anyone using this browser profile can read them. Removing a fact affects future prompts. Clear chat to remove it from the current exchange too.</p>
+<input id="fact" maxlength="200" placeholder="I like to be called Mina" aria-label="New memory"><button id="remember">Remember</button><div id="facts"></div></section>
+<button class="go" id="next"></button><small role="status" id="status"></small></article></main>
+<footer><small>Fictional adult companion • Non-explicit simulation • Appearance and mood saved on this device</small></footer>
+<script type="module" src="avatar.js"></script><script>
+const $=id=>document.getElementById(id),v=id=>$(id).value,nameOf=()=>v('nick').trim()||'Alex'
+const fields=[...document.querySelectorAll('section input, section select')].filter(e=>!['msg','voice','read','fact'].includes(e.id))
+try{const saved=JSON.parse(localStorage.companion);fields.forEach(e=>{if(saved[e.id]!=null)e.value=saved[e.id]})}catch{}
+$('flora').innerHTML=Array.from({length:44},(_,i)=>'<g transform="translate('+(i%2?430-i*3:i*3)+' '+(529+i*37%128)+') rotate('+(i*53%70-35)+')"><ellipse rx="9" ry="40" fill="'+['#426e54','#649365','#a4b76a'][i%3]+'"/><circle cy="-36" r="5" fill="'+(i%3?'#ffe5a0':'#ff9676')+'"/></g>').join('')
+function draw(){
+const male=v('gender')==='Male',skin=v('skin'),base=v('base'),hair=v('hair'),dye=v('styleDye'),shirt=v('shirt'),pants=v('pants'),extra=v('extra'),top=v('topwear'),legs=v('bottom'),width=v('build')/100
+$('tag').textContent=nameOf()+'  ·  '+v('mood')
+$('chatname').textContent=nameOf()
+$('facialLabel').hidden=!male;$('cm').value=v('height')+' cm'
+const pair=f=>[1,-1].map(i=>`<g transform="scale(${i} 1)">${f}</g>`).join('')
+$('portrait').innerHTML=`<defs><linearGradient id="haircolor" x2="0" y2="1"><stop offset="45%" stop-color="${dye==='Full color'?v('dye'):base}"/><stop offset="100%" stop-color="${dye==='Natural'?base:v('dye')}"/></linearGradient></defs>
+<ellipse cx="215" cy="565" rx="108" ry="15" fill="#122e37" opacity=".22"/>
+<g transform="translate(215 565) scale(${.87+width*.13} ${v('height')/210}) translate(0 -560)" fill="${skin}">
+${['Waves','Bob'].includes(hair)?`<rect x="-66" y="34" width="132" height="${hair==='Bob'?138:212}" rx="60" fill="url(#haircolor)"/>`:''}
+<g transform="scale(${width} 1)">
+${pair(`<path d="M0 310H62L45 535H17L7 382Z"/><path fill="${pants}" d="M-1 302H63L${legs==='Trousers'?'52 514H12L4 361':'63 399H6L2 368'}Z"/>
+<path fill="${v('sole')}" d="M13 ${v('shoe')==='Boots'?476:523}H49V534Q77 538 71 558H12Z"/><path stroke="#253036" stroke-width="5" d="M12 557H72"/>
+<rect x="77" y="290" width="23" height="65" rx="12"/>
+<path fill="${shirt}" d="M43 179Q79 177 89 213L105 316L73 322L51 233Z"/>`)}
+${legs==='Skirt'?`<path fill="${pants}" d="M-55 305H55L87 452H-87Z"/>`:''}
+<path fill="${shirt}" d="M-66 329L-58 248L-${male?78:65} 192Q0 145 ${male?78:65} 192L58 248L66 329Z"/>
+${top==='Cardigan'?'<path fill="#ffeed6" d="M-35 175L-19 329H19L35 175Z"/><path fill="none" stroke="#0002" stroke-width="8" d="M-39 179L-23 327M39 179L23 327"/>':top==='Striped'?'<path stroke="#fff9" stroke-width="13" d="M-60 219H60M-59 250H59M-60 281H60M-63 312H63"/>':''}
+<path d="M-21 135H21V177Q0 207 -21 177Z"/><path fill="#52202844" d="M-21 142H21V163L-21 176Z"/></g>
+<g transform="scale(${male?1.07:1} 1)">
+${pair('<ellipse cx="51" cy="111" rx="11" ry="16"/>')}
+<path d="M-53 96Q-56 37 0 36Q56 37 53 96L48 130Q${male?'42 155 15 161H-15Q-42 155':'0 193 -48 130'} ${male?'-48 130':''}Z"/>
+${extra==='Beard'?`<path fill="${base}" d="M-51 108Q0 166 51 108Q45 169 0 166Q-45 169 -51 108Z"/>`:''}
+<g class="eyes">${pair(`<ellipse cx="23" cy="102" rx="13" ry="10" fill="white"/><circle cx="22" cy="102" r="9" fill="${v('eye')}"/><circle cx="22" cy="102" r="5" fill="#201f2e"/><circle cx="19" cy="99" r="2.5" fill="white"/><path d="M10 101Q20 85 38 98" stroke="#322230" stroke-width="3" fill="none"/>`)}</g>
+${pair(`<path stroke="${base}" stroke-linecap="round" stroke-width="${male?6:4}" fill="none" d="M11 83Q24 76 36 83"/><ellipse fill="#df524c44" cx="34" cy="119" rx="11" ry="6"/>
+${extra==='Freckles'?'<circle cx="26" cy="117" r="2" fill="#873a27"/><circle cx="34" cy="122" r="2" fill="#873a27"/>':extra==='Gold hoops'?'<circle cx="56" cy="133" r="10" fill="none" stroke="#ffdc72" stroke-width="4"/>':''}`)}
+<path fill="none" stroke="#63273988" stroke-width="3" d="M0 108L-4 119L2 120"/>
+<path fill="${v('mood')==='Enthusiastic'?'#fff':'none'}" stroke="#722f39" stroke-width="3" stroke-linecap="round" d="M-13 133Q0 ${v('mood')==='Quiet'?137:146} 14 ${v('mood')==='Playful'?127:133}"/>
+${v('specs')==='None'?'':`<g stroke="#32273a" stroke-width="3" fill="none">${pair(`<rect x="4" y="86" width="40" height="33" rx="${v('specs')==='Round'?18:5}"/>`)}<path d="M-4 99H4"/></g>`}
+<g fill="url(#haircolor)">${hair==='Bun'?'<circle cy="38" r="34"/>':''}
+${hair==='Shaved'?'':`<path d="M-54 107C-85 5 73 -13 56 104Q34 89 28 57Q-5 85 -45 77Z"/>`}
+${hair==='Waves'?pair('<path d="M44 58Q85 82 64 146T84 232Q30 222 46 152T44 58"/>'):''}</g></g></g>`
+window.refreshAvatar?.();try{localStorage.companion=JSON.stringify(Object.fromEntries(fields.map(e=>[e.id,e.value])))}catch{$('status').textContent='Preferences could not be saved.'}
+}
+fields.forEach(e=>e.oninput=draw);draw()
+const tabs=['Look','Outfit','Voice','Talk','Memory'],nav=document.querySelector('nav')
+function activate(i){
+if(i!==3&&window.cancelMic)cancelMic()
+document.querySelectorAll('section').forEach((s,j)=>{s.hidden=i!==j;nav.children[j].setAttribute('aria-pressed',i===j)})
+$('next').hidden=i>=3;$('next').textContent=['Choose outfit →','Choose voice →','Start talking →',''][i];$('next').onclick=()=>activate(i+1)
+}
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>activate(i);nav.append(b)});activate(0)
+</script><script src="sound.js"></script><script>
+let facts=[]
+try{facts=JSON.parse(localStorage.companionFacts||'[]')}catch{}
+function showFacts(){
+ $('facts').replaceChildren()
+ facts.forEach((fact,i)=>{
+  const row=document.createElement('div'),input=document.createElement('input'),del=document.createElement('button')
+  input.value=fact;input.maxLength=200;input.setAttribute('aria-label','Saved fact '+(i+1));row.className='row'
+  input.onchange=()=>{if(!input.value.trim())return input.value=fact;facts[i]=input.value.trim();saveFacts()}
+  del.textContent='Forget';del.onclick=()=>{facts.splice(i,1);saveFacts();showFacts()}
+  row.append(input,del);$('facts').append(row)
+ })
+ $('remember').disabled=facts.length>=12
+}
+function saveFacts(){try{localStorage.companionFacts=JSON.stringify(facts)}catch{$('status').textContent='Memory unavailable on this device.'}}
+$('remember').onclick=()=>{const t=v('fact').trim();if(t&&facts.length<12){facts.push(t);$('fact').value='';saveFacts();showFacts();$('status').textContent=''}}
+showFacts()
+let mode,historyTurns=[],epoch=0,online=false
+function choose(b){mode=b.textContent;for(const x of $('modes').children)x.setAttribute('aria-pressed',b===x)}
+for(const b of $('modes').children)b.onclick=()=>choose(b)
+choose($('modes').lastElementChild)
+function line(text,mine=false){const d=document.createElement('div');d.textContent=text;d.dir='auto';if(mine)d.className='me';$('log').append(d);$('log').scrollTop=$('log').scrollHeight}
+$('pin').onclick=()=>{
+ const recent=historyTurns.filter(row=>row.role==='user').at(-1)
+ if(!recent)return
+ activate(4)
+ $('fact').value=recent.content.slice(0,200)
+ $('fact').focus()
+ $('status').textContent=facts.length===12?'Memory is full. Forget a fact to add one.':'Edit this draft, then choose Remember to save it.'
+}
+function reset(){$('fact').value='';$('pin').disabled=true;epoch++;historyTurns=[];stopAudio();cancelMic();$('log').replaceChildren();$('msg').value='';$('send').disabled=false;$('status').textContent='';line('Hey, how’s your day going? We can talk it through or I can just listen.')}
+$('clear').onclick=reset;reset()
+function demo(t){
+const context=historyTurns.filter(x=>x.role==='user').slice(-2).map(x=>x.content).join(' ')+' '+t
+const work=/work|boss|job|deadline/i.test(context),friend=/friend|sister|brother|partner/i.test(context)
+const turn=historyTurns.length/2
+if(mode==='Give advice')return work?'Try listing what’s due today. If two things compete, could you ask which one should take priority?':friend?'You could start with “When that happened, I felt …” and leave a moment for them to respond. How would that sound in your words?':'Pick one piece you can influence today. What would a five-minute first step look like?'
+if(mode==='Just listen')return ['I’m listening. Take your time.','You can say the messy parts too.','I hear you. Go on whenever you’re ready.'][turn%3]
+if(/exhaust|stress|tired|sad|hurt|upset|rough|bad day|anxious|lonely/i.test(t))return 'That sounds hard. Would it help to vent, or would you like to think through what to do next?'
+if(/celebrat|got the job|passed|won\b|excited/i.test(t))return 'That’s wonderful! What was the moment you knew?'
+if(work)return 'What part of work has stayed on your mind?'
+if(friend)return 'What do you wish they understood about your side of it?'
+return {Warm:['What’s been on your mind today?','What stood out most to you?','How did that feel?'],Quiet:['I’m listening.','Go on.','Take your time.'],Playful:['If today had a soundtrack, what would be playing?','What would you call this chapter?','What happens next?'],Enthusiastic:['Tell me more! What happened?','Which part would you replay?','And then what happened?']}[v('mood')][turn%3]
+}
+if(location.protocol==='http:'&&location.hostname==='127.0.0.1')fetch('/ready').then(r=>r.json()).then(x=>{loadVoices(x);if(x.ready){online=true;$('engine').textContent='Local AI · '+x.model}}).catch(()=>{})
+document.querySelector('form').onsubmit=async e=>{
+e.preventDefault();stopAudio();const t=v('msg').trim(),id=epoch;if(!t||$('send').disabled)return
+cancelMic();$('pin').disabled=true
+$('send').disabled=true;$('msg').value='';line(t,true);$('status').textContent=''
+if(/just listen|no advice|only listen|just (want to )?vent|don.t (want|give).*advice|اسمعني بس|مش عايز نصايح/i.test(t))choose($('modes').children[0])
+else if(/give me advice|what should i do|انصحني/i.test(t))choose($('modes').children[1])
+let a
+if(/انتحر|أنتحر|أذي نفسي|انهي حياتي/.test(t))a='أنا آسف إنك بتمر بده. هل أنت في خطر دلوقتي؟ لو ممكن تأذي نفسك دلوقتي، اتصل بالطوارئ المحلية واطلب من حد قريب منك يفضل معاك.'
+else if(/kill myself|suicid|hurt myself|end my life/i.test(t))a='I’m sorry you’re hurting. Are you in immediate danger? If you might act on this now, contact local emergency services and ask someone nearby to stay with you.'
+else if(online){
+$('status').textContent='Thinking…'
+try{const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memory:facts,mode,mood:v('mood'),name:nameOf(),gender:v('gender'),messages:[...historyTurns.slice(-14),{role:'user',content:t}]})})
+a=(await r.json()).reply;if(!a)throw Error();if(epoch===id)$('status').textContent=''
+}catch{if(epoch===id)$('status').textContent='Local model unavailable. This reply is scripted.'}}
+if(epoch!==id)return
+a=a||demo(t);line(a);historyTurns.push({role:'user',content:t},{role:'assistant',content:a});$('send').disabled=false;$('pin').disabled=false;if($('read').checked)speak(a)
+}
+</script></html>

@@ -1,0 +1,5 @@
+--extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+llama-cpp-python==0.3.38
+piper-tts==1.3.0
+faster-whisper==1.2.1
+av==15.1.0
