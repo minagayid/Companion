@@ -2,6 +2,23 @@
 
 This build targets one desktop user on loopback. What follows separates what was actually run from what was only reasoned about, because the two are not the same thing.
 
+## Voice path, run for the first time on this machine
+
+Piper `piper-tts==1.3.0` with `en_US-lessac-medium` and `ar_JO-kareem-medium` (both downloaded, sha256 verified against `assets.json`), measured through `POST /speak` on one core:
+
+| text | synth | audio | rate |
+| --- | --- | --- | --- |
+| English, 77 chars | 1.45 s (first call, loads the voice) | 4.66 s | 22 050 Hz |
+| English, 49 chars | 0.26 s | 2.69 s | 22 050 Hz |
+| Arabic, 70 chars | 1.69 s | 9.53 s | 22 050 Hz |
+
+All three are non-silent (RMS 4 500-6 800). In the browser the analyser driven by the playing audio reached 0.95 peak mouth opening, so the lip animation follows real speech rather than a guess. Sentence-by-sentence streaming was checked by feeding two deltas plus the end of the stream: two `/speak` requests, two sentences, one continuous mouth track. Arabic audio is long relative to its text because Kareem speaks slowly; the tone presets change pace and pitch on top of that.
+
+## Two ways to run the browser checks
+
+- With a model: `python smoke.py`. Complete, but on one core a single reply can take a minute, so the whole run is slow.
+- Scripted: start the server with `COMPANION_MODEL=none.gguf python serve.py` and run `python smoke.py`. It covers the same surface except the model's own output, asserts the scripted reply is labelled, and finishes in about twenty seconds. This is the run used to check the notebook and the voice above: it reported two noticed facts (`My dog is called Biscuit.`, `I live in Alexandria.`) and one `/speak` request from the preview button.
+
 ## Measured speed on this machine (one CPU core, 2 GB RAM)
 
 `python bench.py`, three ordinary turns, lite model `Qwen3-0.6B-Q8_0`:
@@ -26,7 +43,7 @@ The default 4B model was **not measurable here**: `Qwen3-4B-Q4_K_M.gguf` downloa
 ## Not run here
 
 - Qwen3-4B, the default model: it was downloaded and hash-checked, but it does not fit in this machine's memory, so the default path is unmeasured here for speed and for quality. Every prompt path is shared with the 0.6B run, so the plumbing is exercised; the output quality and the latency at that size are not.
-- Piper speech and Whisper dictation: the voices and the Whisper model were not installed, so `test_local.py` and the speech assertions in `smoke.py` were skipped (they are conditional on the voices being present).
+- Whisper dictation: not installed, so dictation and `test_local.py` remain unrun. The speech path itself was measured (above).
 - The 3D rig: `mpfb.glb` was added to the repository after most of this work, and the browser checks were run both without it (drawn presence, 3D switch hidden) and with it (rig loads, portrait framing, switch between 3D and 2D). The morph-target animation of the rig itself was not re-verified frame by frame here.
 - Arabic conversation quality, and the Egyptian Arabic phrasing in the prompt.
 
