@@ -33,6 +33,10 @@ What it still misses, honestly: anything phrased without those shapes, facts sta
 
 What this does not prove: that it feels like a person. That is a judgement about a sentence in a room, and the only test of it is someone sitting with it for an evening.
 
+## An open thread, end to end
+
+`test_threads.py` drives the whole loop in the browser with no model: one line about calling a sister back produces the thread `call my sister back about the money` with `tomorrow` attached in the Memory tab; reopening five seconds later says nothing new, because you were just there; reopening three hours later opens with "Still up. Did you get to call my sister back about the money?"; three hours after that it opens with something else, because the thread has been asked once and is marked asked. It also removed a redundant write on page close that was resetting "last spoke" every time the tab went away.
+
 ## Measured speed on this machine (one CPU core, 2 GB RAM)
 
 `python bench.py`, three ordinary turns, lite model `Qwen3-0.6B-Q8_0`:

@@ -601,7 +601,6 @@ $('checkin').onchange = () => { if ($('checkin').checked) { session.nudged = fal
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { session.lastInput = Date.now(); armIdle() } })
 window.checkInLine = checkInLine
 window.checkInGap = checkInGap
-window.addEventListener('beforeunload', () => { write(KEY.log, log); write(KEY.seen, Date.now()) })
 
 activate(3)
 probe().then(open)
