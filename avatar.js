@@ -24,10 +24,12 @@ function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  renderer.setSize(w,h,false)
  camera.aspect=w/h
- // Frame the head and shoulders in portrait, the whole figure in full body,
- // and never let a narrow stage crop the face.
- const target=full?.99:1.36
- camera.position.set(0,target,full?Math.max(3.4,1.9/camera.aspect):Math.max(1.95,1.18/camera.aspect))
+ // Frame the head and shoulders in portrait, the whole figure in full body.
+ // A wide, short stage (a phone band) needs a closer camera than a tall one.
+ const wide=camera.aspect>1.5
+ const target=full?.99:(wide?1.55:1.36)
+ camera.position.set(0,target,full?Math.max(3.4,1.9/camera.aspect)
+  :(wide?1.25:Math.max(1.95,1.18/camera.aspect)))
  camera.lookAt(0,target,0);camera.updateProjectionMatrix()
 }
 function tint(color){return new T.Color(color)}
@@ -116,8 +118,14 @@ function update(){
     shader.vertexShader='varying vec3 garment;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n garment=position;')
     shader.fragmentShader='varying vec3 garment;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
      if(garment.y>1.035){
-       float panel=1.0-smoothstep(0.048,0.051,abs(garment.x));
-       if(${val('topwear')==='Cardigan'?'true':'false'})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.83,.68),panel);
+       // An open front over a light top: narrow, soft-edged, with a shaded seam,
+       // not a flat rectangle painted down the chest.
+       float x=abs(garment.x);
+       float open=1.0-smoothstep(0.028,0.048,x);
+       float seam=smoothstep(0.026,0.034,x)*(1.0-smoothstep(0.040,0.052,x));
+       float depth=mix(0.88,1.0,smoothstep(1.03,1.46,garment.y));
+       if(${val('topwear')==='Cardigan'?'true':'false'})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.93,0.87,0.77)*depth,open);
+       if(${val('topwear')==='Cardigan'?'true':'false'})diffuseColor.rgb*=1.0-0.22*seam;
        if(${val('topwear')==='Striped'?'true':'false'})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.8,.71),smoothstep(-.06,.06,sin(garment.y*112.0)));
      }`)
    }

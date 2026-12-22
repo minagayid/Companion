@@ -71,8 +71,10 @@ body[data-rig=present] .disc[hidden]{display:none}
 .badge{position:absolute;right:14px;top:16px;z-index:3;font:10px/1 var(--mono);color:var(--dim);
   letter-spacing:.06em;text-transform:uppercase}
 .badge:empty{display:none}
-.stagefoot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:14px 16px;
-  display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.stagefoot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:8px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-top:1px solid var(--line);
+  background:linear-gradient(to top,#0a0b0d 74%,rgba(10,11,13,.88))}
 .tag{font:11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
   font-weight:500}
 .presence{display:flex;align-items:center;gap:6px;font:10px/1 var(--mono);letter-spacing:.1em;
@@ -221,9 +223,10 @@ body[data-rig=absent] .views{gap:3px}
 /* ── narrow ──────────────────────────────────────────── */
 @media(max-width:880px){
   .shell{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  .stage{border-right:0;border-bottom:1px solid var(--line);height:32dvh;min-height:200px}
+  .stage{border-right:0;border-bottom:1px solid var(--line);height:23dvh;min-height:148px}
+  .disc{width:auto;height:calc(100% - 36px);max-width:46vw;top:calc(50% - 10px)}
   .panel{padding-left:0}
-  .stagefoot{padding:10px 12px}
+  .stagefoot{padding:6px 12px}
   .tag{font-size:10px}
   section{padding:14px 0 6px}
   .talk{padding:12px 0 2px}
