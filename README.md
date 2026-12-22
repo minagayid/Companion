@@ -1,28 +1,70 @@
 # Companion
 
-A free, local single-player companion. You talk to one fictional adult character, by typing or by voice, and they talk back: replies arrive word by word, they remember what you tell them, they know what time it is where you are, and they pick up the thread the next time you open it. Designed for non-explicit interaction. This is an experimental game: generated replies can be inaccurate or inappropriate. Do not rely on it in a crisis or for professional guidance.
+A free, local, single-player companion you actually talk to: one fictional adult character who answers by text or voice, remembers what you tell them with your consent, knows what time it is where you are, and picks the thread back up the next time you open it. Everything runs on your own computer. No account, no API key, no subscription, nothing sent anywhere.
 
-## Start on your computer
+It is an experimental game. Generated replies can be inaccurate or inappropriate. Do not rely on it in a crisis or for professional guidance.
 
-Use 64-bit Python 3.12 and a current WebGL 2 browser. Allow roughly 6 GB of disk space and preferably 8 GB or more of RAM. These are estimates. CPU inference works, with speed dependent on the computer.
+## Run it
 
-1. Unzip into a writable folder. Keep the files together.
-2. On Windows with the Python launcher installed, double-click Companion.bat. On Linux or macOS open a terminal in the extracted folder and run `python3 start.py`. Linux may require the python3-venv package.
-3. First startup downloads Python dependencies and about 2.77 GB of model files, then opens http://127.0.0.1:8765 on this machine. Keep the terminal running. Stop with Ctrl+C. Later starts can run offline.
-4. **Choosing the model.** `python3 start.py --model lite` runs the 0.6B (640 MB); `python3 start.py --model 4b` runs the default 2.5 GB one. One command either way: setup fetches only what is missing, keeps what is already there, and remembers the choice in `.model`. `--lite` still works as an alias for older instructions. Before starting, the app compares the model's size against the free memory on the machine and, if it plainly cannot fit, stops and prints the other command instead of being killed for memory.
+**What you need before you start**
 
-What it costs, measured rather than guessed: on a single CPU core with the lite model (0.6B, 640 MB), the first word of a reply appears in about a second once the model is loaded, and a short reply finishes in three to four seconds at 7 to 8 tokens per second. The default 4B model is 2.5 GB of weights and needs roughly 3 GB of free memory plus several cores to feel like a conversation; it did not fit on the 2 GB, one-core machine used for those numbers, so it is unmeasured there. **With under 4 GB of free memory or fewer than four cores, start with `--model lite`.** `python bench.py` measures your own machine once the app is running.
+- 64-bit Python 3.11 or 3.12, with `venv`. On Debian or Ubuntu that is `sudo apt install python3-venv`.
+- A current browser with WebGL 2 (any recent Chrome, Firefox, Safari or Edge).
+- Disk: about 3.3 GB for the default model, or about 1.2 GB with `--model lite`.
+- Memory: 4 GB free or more for the default, 2 GB for `lite`. Cores help a lot; one core works but answers slowly.
+- Nothing else. No GPU is required. First start needs internet to download the models; later starts work offline.
 
-There is no cloud account, API key, subscription or hosted inference. The application is loopback-only. Opening index.html directly shows the interface without the runtime, and replies fall back to scripted lines that are labelled as such. Use a desktop computer to host and play. A phone on the same network cannot connect to this address. Tested on Linux x86-64. Windows and macOS support depends on package wheels and local hardware. If installation fails, keep the console error and run setup again after resolving it. The installer checks model hashes and skips verified files.
+**One command**
+
+```
+git clone https://github.com/minagayid/Companion.git
+cd Companion
+python3 start.py
+```
+
+That installs the Python dependencies into `.venv`, downloads the model and voices, checks that this computer can hold the model, starts the server and opens http://127.0.0.1:8765. Keep the terminal open; Ctrl+C stops it.
+
+On a computer with less than 4 GB free, or fewer than four cores:
+
+```
+python3 start.py --model lite
+```
+
+Windows: use `py -3.12 start.py` instead of `python3 start.py`, or double-click `Companion.bat`.
+
+**What it should look like when it works**
+
+The page opens on the conversation, the character on the left, and the first line is something like "Evening. How did the day land?" The line at the top right reads `LOCAL · QWEN3-4B-Q4_K_M` once the model is loaded. Type something and the reply arrives word by word, with a small line under it giving tokens, tokens per second and seconds.
+
+## If it does not work
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `needs about 3.4 GB of free memory and this computer reports 1.8 GB` | The default model cannot fit. The app stops instead of being killed. | `python3 start.py --model lite` |
+| Top right says `SCRIPTED · MODEL NOT LOADED` and replies are labelled scripted | The model file is missing or did not load. The interface still works. | Re-run `python3 start.py` and watch the terminal for the reason, then `python3 setup.py --model lite` if the download failed |
+| `ModuleNotFoundError: No module named 'piper'` or a voice error in the terminal | The voice packages did not install. | `python3 setup.py` again, inside the project folder, with the same Python |
+| The Voice tab has no voices, or "Hear sample" does nothing | Voice files are missing, or the browser blocked audio before you clicked. | Re-run setup, then click Hear sample once (browsers require a click before sound) |
+| The mic button says the microphone is unavailable | The browser has not been given permission, or you opened the page as a file. | Open http://127.0.0.1:8765 (not `index.html`), allow the microphone when asked, and check the site is not blocked in browser settings |
+| `OSError: [Errno 98] Address already in use` | Another copy is already running on port 8765. | Close the other terminal, or `pkill -f serve.py` |
+| The 3D view is missing | `mpfb.glb` is not next to `index.html`. The drawn portrait is the fallback. | Re-clone, or copy `mpfb.glb` into the folder |
+| Answers take a very long time | The model is bigger than the computer, or one core. | Use `--model lite`, or measure it: `python bench.py` |
+| Arabic speech sounds wrong | The Arabic voice is slower by nature and the tone presets stretch it further. | Try tone Natural, or the English voice for English replies |
 
 ## What it does
 
-- **Talk** opens first, into the conversation. Replies stream in as the model produces them, with a typing indicator before the first word and the character's expression following the voice. Each reply carries its own numbers: tokens, tokens per second, total time.
-- **Continuity.** The transcript is kept in this browser, so closing the tab is not amnesia. Reopen it days later and the thread is still there, separated by a date line, and the first thing they say refers to the gap or to whatever you left unfinished.
-- **Memory you control.** Anything you type in Memory is handed to the model with every reply. Separately, the app reads what you say and offers what it noticed: a fact worth keeping, or a thread that is still open ("call my sister back", "the interview on Tuesday"). Nothing is used until you press Keep. Open threads come up once, in an opening line, not in every reply.
-- **Openings and check-ins are written locally**, not by the model, so the first line is instant, fits the time of day, and never turns into an assistant's greeting. If you go quiet mid-conversation they say one short line, once, and leave it there: five and a half to nine minutes in, so it never lands on the same beat, and the line depends on what you were saying - no pressure after something heavy, a way back in after a question you asked, an open door otherwise. Turn it off in Voice.
-- **Interrupt anything.** Speaking or sending while they talk stops the voice immediately. Escape stops it too. Any reply can be regenerated with Again.
+- **Talk** opens first, into the conversation. Replies stream in word by word, with a typing indicator before the first one and the character's expression following the voice. Each reply carries its own numbers.
+- **Continuity.** The transcript is kept in this browser, so closing the tab is not amnesia. Reopen days later and the thread is still there, separated by a date line, and the first thing they say refers to the gap or to whatever you left unfinished.
+- **Memory you control.** Facts you type in Memory are handed to the model with every reply. Separately, the app reads what you say and offers what it noticed: a fact worth keeping, or a thread still open ("call my sister back", "the interview on Tuesday"). Nothing is used until you press Keep. An open thread comes up once, in an opening line, and then not again.
+- **Modes.** Just listen keeps the reply to a reflection with no questions and no advice; Give advice asks for one concrete step; Chat asks before it solves. Each one is checked on the finished reply, and if the model cannot hold the shape after one retry the app says so in a labelled line instead of pretending.
+- **Openings and check-ins are written locally**, not by the model, so the first line is instant, fits the time of day, and never turns into an assistant's greeting. If you go quiet mid-conversation they say one short line, once, five and a half to nine minutes in, and it depends on what you were saying. Turn it off in Voice.
+- **Interrupt anything.** Tapping the mic or sending while they talk stops the voice immediately; Escape stops it too. Any reply can be regenerated with Again.
 - **Look, Outfit, Voice.** Name, gender, height, build, coloring, hair and dye, garments, glasses and hoops. Mood and tone change the face, pace and pitch. Read replies aloud speaks each sentence as it streams.
+
+## Choosing the model
+
+`python3 start.py --model 4b` (default, 2.5 GB) or `--model lite` (0.6B, 640 MB). One command either way: setup fetches only what is missing, keeps what is already there, and remembers the choice in `.model`. Before starting, the app compares the model's size against the free memory on the machine and, if it plainly cannot fit, stops and prints the other command.
+
+What it costs, measured rather than guessed: on a single CPU core with `lite`, the first word of a reply appears in about a second once the model is loaded, and a short reply finishes in three to four seconds at 7 to 8 tokens per second. The default 4B needs roughly 3 GB of free memory plus several cores to feel like a conversation; it did not fit on the 2 GB, one-core machine used for those numbers, so it is unmeasured there. **With under 4 GB free or fewer than four cores, start with `--model lite`.** `python bench.py` measures your own machine once the app is running.
 
 ## The character on screen
 
@@ -32,18 +74,16 @@ The full-body 3D rig is included: `mpfb.glb`, the CC0 MPFB base with facial anim
 
 ## How it works
 
-The Python server passes recent dialogue, player-approved notes, open threads, the local time and the time since your last message to Qwen3-4B through llama.cpp. Lite uses Qwen3-0.6B. A token budget bounds recall in long conversations. Faster Whisper tiny handles microphone clips, Piper generates WAV audio, Three.js renders the rig when it is present, and assets are served locally. Replies stream over server-sent events from the same process. Chat and audio are handled in memory; there is no transcript database, telemetry or remote inference. Never expose the server as a public endpoint; there is no multi-user authentication.
+The Python server passes recent dialogue, player-approved notes, open threads, the local time and the time since your last message to Qwen3-4B through llama.cpp. Lite uses Qwen3-0.6B. A token budget bounds recall in long conversations. Faster Whisper tiny handles microphone clips, Piper generates WAV audio, Three.js renders the rig, and every asset is served locally. Replies stream over server-sent events from the same process. Chat and audio are handled in memory; there is no transcript database, telemetry or remote inference. Never expose the server as a public endpoint; there is no multi-user authentication.
 
 Notes are read two ways: a set of plain patterns over your own words, which always runs, and one short model call every couple of turns when the model is loaded. Both only ever propose; the player keeps or dismisses.
 
 ## Tests
 
-- `python test_notes.py`, `python test_models.py` and `python test_recall.py` need no model: they check note reading, time phrasing, reply filtering, recall routing, and the model chooser's parsing and memory rule.
-- `.venv/bin/python test_local.py` after installation runs Qwen3 for two listening cases, generates WAV files in memory for three speakers, then asks Whisper to recognize a keyword in the English output.
-- With the local server running, install Playwright and Chromium separately and run `python smoke.py`. It walks the whole surface: opening line, a real exchange, memory surviving a reload, the notebook, drafting a memory, starting over, Look and Outfit, speech activity when voices are installed, and the 360-pixel layout. Set TEST_CHROME to use a specific browser, CAPTURE=1 for screenshots in /tmp.
-- `python bench.py` times the model on your own machine while the app runs: first word, total, tokens per second, and the replies it gave.
-- `python test_checkin.py` (server running, Playwright installed) checks that the check-in reads the room and that its timing is not a metronome.
-- `python test_bargein.py` (server running, Playwright, Piper voices, Whisper files) gives the browser a recorded clip as its microphone, interrupts mid-sentence, and checks that nothing queued resumes and that the interruption becomes a dictation draft. Set FAKE_MIC to a 16 kHz mono WAV.
+- `python test_notes.py`, `python test_models.py` and `python test_recall.py` need no model: note reading over a corpus of ordinary speech, time phrasing, reply filtering, recall routing, and the model chooser's parsing and memory rule.
+- `python bench.py` times the model on your own machine while the app runs.
+- With the server running and Playwright installed: `python smoke.py` walks the whole surface; `python test_checkin.py` checks the check-in reads the room and is not a metronome; `python test_threads.py` follows one open thread from notice to asked; `python test_bargein.py` interrupts mid-sentence with a recorded microphone and checks the queue empties.
+- `.venv/bin/python test_local.py` runs Qwen3 and the audio stack directly, after installation.
 
 ## Licensing
 
