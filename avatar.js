@@ -7,7 +7,7 @@ let scene,camera,renderer,model,head,baseRotation,full=false,angle=0,lastX,meshe
 function switchView(enable){
  dirty=true;active=enable
  canvas.hidden=!active
- el('portrait').style.visibility=active&&model?'hidden':'visible'
+ const disc=document.getElementById('disc');if(disc)disc.style.display=active&&model?'none':''
  el('flat').setAttribute('aria-pressed',!active)
  el('view3').setAttribute('aria-pressed',active)
  el('zoom').hidden=!active
@@ -182,12 +182,15 @@ function frame(time){
    if(i!==undefined)mesh.morphTargetInfluences[i]=value
   }
  }
+ const presence=document.body.dataset.presence||'idle'
  if(head&&!reduce){
   head.quaternion.copy(baseRotation)
-  head.rotateY(Math.sin(t*.69)*.048)
-  head.rotateX(Math.sin(t*1.4)*.018+.035*open)
-  head.rotateZ((mood==='Playful'?.11:.025)*Math.sin(t*.7))
+  head.rotateY(Math.sin(t*.69)*.048+(presence==='thinking'?.055:0))
+  head.rotateX(Math.sin(t*1.4)*.018+.035*open+(presence==='thinking'?-.045:0))
+  head.rotateZ((mood==='Playful'?.11:.025)*Math.sin(t*.7)+(presence==='listening'?.06:0))
  }
+ // Breathing: small enough to feel alive, not enough to notice as animation.
+ model.position.y=(full?0:1.65*(1-Number(val('height'))/178))+(reduce?0:Math.sin(t*.9)*.006)
  model.rotation.y=angle
  renderer.render(scene,camera)
 }
@@ -218,8 +221,16 @@ async function start(){
   const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),turn)
   bone.quaternion.premultiply(parent.clone().invert().multiply(spin).multiply(parent))
  }
+ document.body.dataset.rig='present'
  makeWear();update();resize();switchView(active)
  renderer.render(scene,camera);badge.textContent=''
  requestAnimationFrame(frame)
 }
-start().catch(err=>{console.error(err);switchView(false);el('view3').disabled=true;el('view3').textContent='3D unavailable'})
+start().catch(err=>{
+ console.error(err)
+ // No rig in the folder: the drawn presence is the product, not an error screen.
+ document.body.dataset.rig='absent'
+ switchView(false)
+ el('view3').hidden=true
+ el('badge').textContent=''
+})
