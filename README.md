@@ -26,7 +26,7 @@ There is no cloud account, API key, subscription or hosted inference. The applic
 
 The drawn portrait is the presence and it always works: it is generated from the Look settings, blinks, and is lit from behind by the room.
 
-The full-body 3D rig is optional. It needs `mpfb.glb` (the CC0 MPFB base, from the [TalkingHead](https://github.com/met4citizen/TalkingHead#readme) project) placed next to `index.html`; the file is not redistributed here, and without it the 3D switch is hidden rather than shown as an error. With the rig present, drag to turn, double-click to face forward, and switch between portrait, full body and 2D. The 3D variants share one mesh; hair presets reuse it. The 2D view has more styles.
+The full-body 3D rig is included: `mpfb.glb`, the CC0 MPFB base with facial animation targets, 16 MB. Drag to turn, double-click to face forward, and switch between 3D portrait, full body and 2D. The 3D variants share one mesh; hair presets reuse it, and the 2D view has more styles. If the file is ever missing the app hides the 3D switch and keeps the drawn portrait rather than showing an error, so a partial download is not a broken page.
 
 ## How it works
 
@@ -42,6 +42,6 @@ Notes are read two ways: a set of plain patterns over your own words, which alwa
 
 ## Licensing
 
-Companion application code is offered under GPL-3.0-only. See LICENSE. Three.js r174 and its loaders are MIT licensed, with the notice in vendor/THREE-LICENSE. The MPFB avatar is CC0 and is not included in this repository. No other TalkingHead avatars are included.
+Companion application code is offered under GPL-3.0-only. See LICENSE. Three.js r174 and its loaders are MIT licensed, with the notice in vendor/THREE-LICENSE. The MPFB avatar (`mpfb.glb`) is CC0 and included as supplied, with unused facial targets and suit textures removed. No other TalkingHead avatars are included.
 
 Weights are downloaded separately under their own terms. See [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B-GGUF), [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF), [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) and the individual Piper voice cards for [Lessac](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium), [Ryan](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/medium) and [Kareem](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem/medium). Check each voice's terms before redistribution. The GPL covers the game code only.

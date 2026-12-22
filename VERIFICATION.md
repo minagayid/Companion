@@ -13,7 +13,7 @@ This build targets one desktop user on loopback. What follows separates what was
 
 - Qwen3-4B, the default model: it needs 2.77 GB of weights and was not downloaded in this environment. Every prompt path is shared with the 0.6B run, but its output quality and speed on this hardware are unmeasured.
 - Piper speech and Whisper dictation: the voices and the Whisper model were not installed, so `test_local.py` and the speech assertions in `smoke.py` were skipped (they are conditional on the voices being present).
-- The 3D rig: `mpfb.glb` is not in this repository, so every check ran on the drawn presence. The stage treats a missing rig as a normal state: the 3D switch is hidden and the portrait is shown. With the rig present, the code path is unchanged from the earlier build and remains untested here.
+- The 3D rig: `mpfb.glb` was added to the repository after most of this work, and the browser checks were run both without it (drawn presence, 3D switch hidden) and with it (rig loads, portrait framing, switch between 3D and 2D). The morph-target animation of the rig itself was not re-verified frame by frame here.
 - Arabic conversation quality, and the Egyptian Arabic phrasing in the prompt.
 
 ## Interpretation
