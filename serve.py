@@ -224,7 +224,7 @@ def dedupe_opening(text, previous):
 
 ASSISTANT_SPEAK = [
     r"\s*(?:let me know if (?:there(?:'s| is) )?(?:anything|any) (?:else|other)[^.!?]*[.!?]?)",
-    r"\s*(?:let me know (?:how|when|whenever|what)[^.!?]*[.!?]?)",
+    r"\s*(?:let me know (?:how|when|whenever|what|if i can)[^.!?]*[.!?]?)",
     r"\s*(?:i(?:'m| am) here to help[^.!?]*[.!?]?)",
     r"\s*(?:i(?:'d| would) be happy to help[^.!?]*[.!?]?)",
     r"\s*(?:is there anything else[^.!?]*[.!?]?)",

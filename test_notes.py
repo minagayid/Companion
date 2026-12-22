@@ -154,6 +154,10 @@ class Modes(unittest.TestCase):
         said = "That sounds heavy. Let me know if there's anything else I can do."
         self.assertEqual(strip_assistant_speak(said), 'That sounds heavy.')
 
+    def test_the_other_help_desk_tail(self):
+        said = "That sounds heavy. Let me know if I can help you in any way."
+        self.assertEqual(strip_assistant_speak(said), 'That sounds heavy.')
+
     def test_a_reply_that_is_only_assistant_speak_comes_back_empty(self):
         said = "I'm sorry, but I can't help with that. Let me know if there is anything else."
         self.assertEqual(strip_assistant_speak(said), '')
