@@ -26,8 +26,8 @@ function resize(){
  camera.aspect=w/h
  // Frame the head and shoulders in portrait, the whole figure in full body,
  // and never let a narrow stage crop the face.
- const target=full?.99:1.42
- camera.position.set(0,target,full?Math.max(3.4,1.9/camera.aspect):Math.max(1.45,1.0/camera.aspect))
+ const target=full?.99:1.36
+ camera.position.set(0,target,full?Math.max(3.4,1.9/camera.aspect):Math.max(1.95,1.18/camera.aspect))
  camera.lookAt(0,target,0);camera.updateProjectionMatrix()
 }
 function tint(color){return new T.Color(color)}
