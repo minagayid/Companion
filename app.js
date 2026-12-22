@@ -11,7 +11,39 @@ const KEY = {
   log: 'companionLog', seen: 'companionSeen'
 }
 const CAP = 12
-const NUDGE_AFTER = 6 * 60 * 1000      // one check-in per session, six quiet minutes
+// One check-in per session, somewhere between five and a half and nine quiet
+// minutes, so it does not land on the same beat every time like a timer.
+const CHECKIN_MIN = 5.5 * 60 * 1000
+const CHECKIN_SPREAD = 3.5 * 60 * 1000
+const checkInGap = () => CHECKIN_MIN + Math.random() * CHECKIN_SPREAD
+
+/* What they say when you go quiet depends on what you were saying.
+   Heavy last turn: nothing is asked of you. A question answered: a way back in.
+   Ordinary pause: an open door. Kept as a pure function so it can be tested. */
+function checkInLine(state) {
+  const mood = (state && state.mood) || 'Warm'
+  if (state && state.affect === 'low') {
+    return pick([
+      'No rush. I am not going anywhere.',
+      'Still here. You do not have to fill the quiet.',
+      'Take the time you need. I will be around.'
+    ])
+  }
+  if (state && state.afterQuestion) {
+    return pick([
+      'Did that land anywhere useful?',
+      'Now that it has settled, what are you making of it?',
+      'Do you want to take that any further?'
+    ])
+  }
+  if (mood === 'Playful') return pick(['I will not nag. Still here though.', 'Leaving you to it, unless you would rather talk.'])
+  if (mood === 'Quiet') return pick(['Still here.', 'I am around if you want to keep going.'])
+  return pick([
+    'Still here when you want to pick it back up.',
+    'I am around, if the rest of it wants saying.',
+    'No rush. The thread can wait.'
+  ])
+}
 const RESUME_AFTER = 90 * 60 * 1000    // a gap worth naming
 
 const read = (k, fallback) => {
@@ -515,16 +547,17 @@ function armIdle() {
   if (log.filter(t => t.role === 'user').length < 1) return
   armIdle.timer = setTimeout(async () => {
     if (document.hidden || busy || document.body.dataset.presence === 'speaking') { armIdle(); return }
-    if (Date.now() - session.lastInput < NUDGE_AFTER) { armIdle(); return }
+    if (Date.now() - session.lastInput < CHECKIN_MIN) { armIdle(); return }
     session.nudged = true
-    const text = pick([
-      'No rush. Still here when you want to pick it back up.',
-      'I am around, if the rest of it wants saying.',
-      'Take your time. I am not going anywhere.'
-    ])
+    const lastUser = [...log].reverse().find(t => t.role === 'user')
+    const text = checkInLine({
+      affect: lastUser ? affect(lastUser.text) : 'steady',
+      mood: v('mood'),
+      afterQuestion: !!(lastUser && /\?$/.test(lastUser.text.trim()))
+    })
     addTurn('them', text)
     if ($('read').checked) speak(text)
-  }, NUDGE_AFTER)
+  }, checkInGap())
 }
 
 /* ── telemetry ────────────────────────────────────────── */
@@ -566,6 +599,8 @@ $('silence').onclick = () => { clearSpeech(); setStatus('') }
 $('checkin').onchange = () => { if ($('checkin').checked) { session.nudged = false; armIdle() } }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { session.lastInput = Date.now(); armIdle() } })
+window.checkInLine = checkInLine
+window.checkInGap = checkInGap
 window.addEventListener('beforeunload', () => { write(KEY.log, log); write(KEY.seen, Date.now()) })
 
 activate(3)

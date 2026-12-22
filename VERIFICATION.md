@@ -27,6 +27,12 @@ What it reads: names and relationships, places, a move, work, tastes, habits, ag
 
 What it still misses, honestly: anything phrased without those shapes, facts stated as questions, and most third-person narration. It is a reader of patterns, not a listener; the model pass, when the model is loaded, is what covers the rest.
 
+## The check-in, run in the browser
+
+`test_checkin.py` drives the running app with no model. It found that the first version asked the same three sentences in every situation, which is what a timer sounds like. The check-in is now a pure function of what was last said: after a heavy turn it asks nothing ("Still here. You do not have to fill the quiet."), after a question it offers a way back ("Do you want to take that any further?"), and otherwise it is an open door that changes with mood. Timing was measured over forty samples: 5.6 to 8.8 minutes, mean 7.2, instead of a fixed six. Once per session, off-switchable in Voice.
+
+What this does not prove: that it feels like a person. That is a judgement about a sentence in a room, and the only test of it is someone sitting with it for an evening.
+
 ## Measured speed on this machine (one CPU core, 2 GB RAM)
 
 `python bench.py`, three ordinary turns, lite model `Qwen3-0.6B-Q8_0`:

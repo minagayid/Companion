@@ -20,7 +20,7 @@ There is no cloud account, API key, subscription or hosted inference. The applic
 - **Talk** opens first, into the conversation. Replies stream in as the model produces them, with a typing indicator before the first word and the character's expression following the voice. Each reply carries its own numbers: tokens, tokens per second, total time.
 - **Continuity.** The transcript is kept in this browser, so closing the tab is not amnesia. Reopen it days later and the thread is still there, separated by a date line, and the first thing they say refers to the gap or to whatever you left unfinished.
 - **Memory you control.** Anything you type in Memory is handed to the model with every reply. Separately, the app reads what you say and offers what it noticed: a fact worth keeping, or a thread that is still open ("call my sister back", "the interview on Tuesday"). Nothing is used until you press Keep. Open threads come up once, in an opening line, not in every reply.
-- **Openings and check-ins are written locally**, not by the model, so the first line is instant, fits the time of day, and never turns into an assistant's greeting. If you go quiet for six minutes mid-conversation they say one short line, once, and leave it there. Turn it off in Voice.
+- **Openings and check-ins are written locally**, not by the model, so the first line is instant, fits the time of day, and never turns into an assistant's greeting. If you go quiet mid-conversation they say one short line, once, and leave it there: five and a half to nine minutes in, so it never lands on the same beat, and the line depends on what you were saying - no pressure after something heavy, a way back in after a question you asked, an open door otherwise. Turn it off in Voice.
 - **Interrupt anything.** Speaking or sending while they talk stops the voice immediately. Escape stops it too. Any reply can be regenerated with Again.
 - **Look, Outfit, Voice.** Name, gender, height, build, coloring, hair and dye, garments, glasses and hoops. Mood and tone change the face, pace and pitch. Read replies aloud speaks each sentence as it streams.
 
@@ -42,6 +42,7 @@ Notes are read two ways: a set of plain patterns over your own words, which alwa
 - `.venv/bin/python test_local.py` after installation runs Qwen3 for two listening cases, generates WAV files in memory for three speakers, then asks Whisper to recognize a keyword in the English output.
 - With the local server running, install Playwright and Chromium separately and run `python smoke.py`. It walks the whole surface: opening line, a real exchange, memory surviving a reload, the notebook, drafting a memory, starting over, Look and Outfit, speech activity when voices are installed, and the 360-pixel layout. Set TEST_CHROME to use a specific browser, CAPTURE=1 for screenshots in /tmp.
 - `python bench.py` times the model on your own machine while the app runs: first word, total, tokens per second, and the replies it gave.
+- `python test_checkin.py` (server running, Playwright installed) checks that the check-in reads the room and that its timing is not a metronome.
 
 ## Licensing
 
