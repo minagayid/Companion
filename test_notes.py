@@ -1,7 +1,8 @@
 """Unit checks for the parts that decide what the companion says and remembers.
 No model, no browser: these run anywhere."""
 import unittest
-from serve import guess_notes, parse_notes, part_of_day, gap_phrase, clean_reply, situation, dedupe_opening
+from serve import (guess_notes, parse_notes, part_of_day, gap_phrase, clean_reply, situation,
+                   dedupe_opening, strip_assistant_speak, contract)
 
 
 class Notes(unittest.TestCase):
@@ -144,6 +145,35 @@ class OrdinarySpeech(unittest.TestCase):
     def test_a_verb_is_not_a_name(self):
         out = guess_notes([dict(role='user', content='my sister is calling me again')])
         self.assertEqual(out['facts'], [])
+
+
+class Modes(unittest.TestCase):
+    """Each mode makes a promise; these check the promise is testable."""
+
+    def test_assistant_speak_is_removed(self):
+        said = "That sounds heavy. Let me know if there's anything else I can do."
+        self.assertEqual(strip_assistant_speak(said), 'That sounds heavy.')
+
+    def test_a_reply_that_is_only_assistant_speak_comes_back_empty(self):
+        said = "I'm sorry, but I can't help with that. Let me know if there is anything else."
+        self.assertEqual(strip_assistant_speak(said), '')
+
+    def test_just_listen_rejects_questions_and_advice(self):
+        self.assertFalse(contract('Just listen', 'That sounds heavy, what happened?')[0])
+        self.assertFalse(contract('Just listen', 'You should try writing it down.')[0])
+        self.assertTrue(contract('Just listen', 'That sounds heavy. I am here.')[0])
+
+    def test_give_advice_needs_a_step(self):
+        self.assertFalse(contract('Give advice', 'That sounds really hard.')[0])
+        self.assertTrue(contract('Give advice', 'Try writing down what you did before Monday.')[0])
+
+    def test_chat_has_to_ask_something(self):
+        self.assertFalse(contract('Chat', 'I understand your frustration.')[0])
+        self.assertTrue(contract('Chat', 'I understand. What did he say?')[0])
+
+    def test_empty_is_never_a_pass(self):
+        for mode in ('Just listen', 'Give advice', 'Chat'):
+            self.assertFalse(contract(mode, '   ')[0])
 
 
 if __name__ == '__main__':

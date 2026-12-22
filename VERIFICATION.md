@@ -37,6 +37,18 @@ What this does not prove: that it feels like a person. That is a judgement about
 
 `test_threads.py` drives the whole loop in the browser with no model: one line about calling a sister back produces the thread `call my sister back about the money` with `tomorrow` attached in the Memory tab; reopening five seconds later says nothing new, because you were just there; reopening three hours later opens with "Still up. Did you get to call my sister back about the money?"; three hours after that it opens with something else, because the thread has been asked once and is marked asked. It also removed a redundant write on page close that was resetting "last spoke" every time the tab went away.
 
+## Do the three modes change anything? (measured, and the answer is uncomfortable)
+
+The same two-turn conversation ("my colleague took credit for my project", "I do not know what to say to him on Monday") was run in each mode against Qwen3-0.6B, twice per mode.
+
+- **Just listen** holds: no questions, no advice in any of the four replies, because the filter removes them after generation.
+- **Give advice** does not hold: the model answered "I'm sorry, but I can't help with that" and, on retry, "I don't know what to say, but I'm here for you." No step in either. One reply was nothing but assistant-speak, was stripped to nothing, and now falls back to the app's labelled scripted step.
+- **Chat** does not hold: no question in any reply, so "ask before solving" is a promise the prompt makes and the model does not keep at this size.
+
+What is in the code now: a stripper for the lines a companion would never say ("let me know if there is anything else", "I'm here to help"), a per-mode contract checked on the finished reply, and one retry with a tighter instruction when the contract fails. The contract is unit-tested (six checks). At 0.6B the retry does not rescue Give advice or Chat; whether the 4B keeps them is exactly the measurement that needs the bigger machine.
+
+Until that is answered, the modes are honest about less than their labels claim: Just listen is real, Give advice falls back to a labelled scripted step when the model refuses to give one, and Chat is the prompt's intention rather than an enforced shape.
+
 ## Measured speed on this machine (one CPU core, 2 GB RAM)
 
 `python bench.py`, three ordinary turns, lite model `Qwen3-0.6B-Q8_0`:

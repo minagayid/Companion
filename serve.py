@@ -70,6 +70,13 @@ def is_recall(question, memory):
     return bool(personal and words(question) & words(' '.join(memory)))
 
 
+# Appended to the prompt only when a reply breaks its mode and gets one retry.
+STRICT = {
+    'Just listen': '\nReflect back one detail in a single sentence. Do not ask anything. Do not advise.',
+    'Give advice': '\nGive one concrete step the player could take, in a sentence that starts with a verb.',
+    'Chat': '\nEnd with one short question about what they just said.',
+}
+
 def part_of_day(hour):
     if hour is None:
         return ''
@@ -215,6 +222,70 @@ def dedupe_opening(text, previous):
     return text
 
 
+ASSISTANT_SPEAK = [
+    r"\s*(?:let me know if (?:there(?:'s| is) )?(?:anything|any) (?:else|other)[^.!?]*[.!?]?)",
+    r"\s*(?:let me know (?:how|when|whenever|what)[^.!?]*[.!?]?)",
+    r"\s*(?:i(?:'m| am) here to help[^.!?]*[.!?]?)",
+    r"\s*(?:i(?:'d| would) be happy to help[^.!?]*[.!?]?)",
+    r"\s*(?:is there anything else[^.!?]*[.!?]?)",
+    r"\s*(?:feel free to (?:ask|reach out)[^.!?]*[.!?]?)",
+    r"\s*(?:let me know if you (?:need|have) (?:anything|any questions)[^.!?]*[.!?]?)",
+    r"^\s*(?:i(?:'m| am) sorry,? but i (?:can't|cannot) help with that[.!]?\s*)",
+]
+STEP = re.compile(r"\b(?:try|start|begin|ask|tell|write|say|take|list|pick|choose|set|send|call|text|"
+                  r"put|keep|schedule|block|note|decide|offer|suggest|consider|propose)\b", re.I)
+
+
+def strip_assistant_speak(text):
+    """Lines a companion would never say. Small models say them constantly."""
+    for pattern in ASSISTANT_SPEAK:
+        text = re.sub(pattern, ' ', text, flags=re.I)
+    return re.sub(r'\s{2,}', ' ', text).strip()
+
+
+def contract(mode, text):
+    """What each mode promises, checked on the finished reply."""
+    if not text.strip():
+        return False, 'empty'
+    if mode == 'Just listen':
+        if re.search(r'[?؟]', text):
+            return False, 'asked a question'
+        if re.search(r"\b(?:you should|you could|you can|try|consider|recommend|suggest)\b|لازم|جرّب", text, re.I):
+            return False, 'gave advice'
+        return True, ''
+    if mode == 'Give advice':
+        if not STEP.search(text):
+            return False, 'no step'
+        return True, ''
+    if not re.search(r'[?؟]', text):
+        return False, 'asked nothing'
+    return True, ''
+
+
+def enforce(mode, text, strict_cue, spec, llm, arabic):
+    """One retry with a tighter instruction when the reply breaks its mode."""
+    original = text.strip()
+    cleaned = strip_assistant_speak(original)
+    if not cleaned:
+        # The whole reply was assistant-speak. Better to hand nothing back and let
+        # the app use its labelled scripted line than to say it out loud.
+        cleaned = ''
+    ok, _ = contract(mode, cleaned)
+    if ok:
+        return cleaned
+    try:
+        second = llm(spec['prompt'].replace(spec['prompt'][:0], '') + strict_cue,
+                     max_tokens=spec['max_tokens'], temperature=.5, top_p=.9,
+                     repeat_penalty=1.12, stop=['<|im_end|>', '<|im_start|>'])
+        raw_retry = clean_reply(second['choices'][0]['text'], mode, spec['recall'], arabic)
+        retried = strip_assistant_speak(raw_retry)
+        if retried and contract(mode, retried)[0]:
+            return retried
+        return cleaned
+    except Exception:
+        return cleaned
+
+
 def chat(data):
     spec = compose(data)
     llm = brain()
@@ -223,6 +294,7 @@ def chat(data):
     arabic = bool(re.search('[ء-ي]', str(data['messages'][-1]['content'])))
     last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1]) if m.get('role') == 'assistant'), '')
     reply = clean_reply(out['choices'][0]['text'], spec['mode'], spec['recall'], arabic)
+    reply = enforce(spec['mode'], reply, STRICT.get(spec['mode'], ''), spec, llm, arabic)
     return dict(reply=dedupe_opening(reply, last_said))
 
 
@@ -487,7 +559,8 @@ class Studio(BaseHTTPRequestHandler):
                 return
             last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1])
                               if m.get('role') == 'assistant'), '')
-            final = dedupe_opening(clean_reply(raw, spec['mode'], spec['recall'], arabic), last_said)
+            final = dedupe_opening(enforce(spec['mode'], clean_reply(raw, spec['mode'], spec['recall'], arabic),
+                                           STRICT.get(spec['mode'], ''), spec, llm, arabic), last_said)
             ms = max(1, int((time.monotonic() - started) * 1000))
             emit(dict(type='done', text=final,
                       meta=dict(ms=ms, tokens=tokens, tok_s=round(tokens / (ms / 1000), 1))))
