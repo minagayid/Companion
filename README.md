@@ -11,6 +11,8 @@ Use 64-bit Python 3.12 and a current WebGL 2 browser. Allow roughly 6 GB of disk
 3. First startup downloads Python dependencies and about 2.77 GB of model files, then opens http://127.0.0.1:8765 on this machine. Keep the terminal running. Stop with Ctrl+C. Later starts can run offline.
 4. For a smaller model use `python3 start.py --lite` on the **first** launch. To change later run `python3 setup.py --lite` or `python3 setup.py`, then restart. Windows users can substitute `py -3.12` for `python3`.
 
+What it costs, measured rather than guessed: on a single CPU core with the lite model (0.6B, 640 MB), the first word of a reply appears in about a second once the model is loaded, and a short reply finishes in three to four seconds at 7 to 8 tokens per second. The default 4B model is 2.5 GB of weights and needs roughly 3 GB of free memory plus several cores to feel like a conversation; it did not fit on the 2 GB, one-core machine used for those numbers, so it is unmeasured there. **With under 4 GB of free memory or fewer than four cores, start with `--lite`.** `python bench.py` measures your own machine once the app is running.
+
 There is no cloud account, API key, subscription or hosted inference. The application is loopback-only. Opening index.html directly shows the interface without the runtime, and replies fall back to scripted lines that are labelled as such. Use a desktop computer to host and play. A phone on the same network cannot connect to this address. Tested on Linux x86-64. Windows and macOS support depends on package wheels and local hardware. If installation fails, keep the console error and run setup again after resolving it. The installer checks model hashes and skips verified files.
 
 ## What it does
@@ -39,6 +41,7 @@ Notes are read two ways: a set of plain patterns over your own words, which alwa
 - `python test_notes.py` and `python test_recall.py` need no model: they check note reading, time phrasing, reply filtering and recall routing.
 - `.venv/bin/python test_local.py` after installation runs Qwen3 for two listening cases, generates WAV files in memory for three speakers, then asks Whisper to recognize a keyword in the English output.
 - With the local server running, install Playwright and Chromium separately and run `python smoke.py`. It walks the whole surface: opening line, a real exchange, memory surviving a reload, the notebook, drafting a memory, starting over, Look and Outfit, speech activity when voices are installed, and the 360-pixel layout. Set TEST_CHROME to use a specific browser, CAPTURE=1 for screenshots in /tmp.
+- `python bench.py` times the model on your own machine while the app runs: first word, total, tokens per second, and the replies it gave.
 
 ## Licensing
 
