@@ -8,7 +8,7 @@ It is an experimental game. Generated replies can be inaccurate or inappropriate
 
 **What you need before you start**
 
-- 64-bit Python 3.11 or 3.12, with `venv`. On Debian or Ubuntu that is `sudo apt install python3-venv`.
+- 64-bit Python 3.10 or newer (3.12 recommended), with `venv`. On Debian or Ubuntu that is `sudo apt install python3-venv`.
 - A current browser with WebGL 2 (any recent Chrome, Firefox, Safari or Edge).
 - Disk: about 3.3 GB for the default model, or about 1.2 GB with `--model lite`.
 - Memory: 4 GB free or more for the default, 2 GB for `lite`. Cores help a lot; one core works but answers slowly.

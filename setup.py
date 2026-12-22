@@ -8,13 +8,17 @@ os.chdir(ROOT)
 
 
 def digest(file):
+    """Chunked so this also runs on Python 3.10, which many laptops still ship."""
+    total = hashlib.sha256()
     with file.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            total.update(block)
+    return total.hexdigest()
 
 
 def install(model=models.DEFAULT):
-    if sys.version_info < (3, 11):
-        raise SystemExit('Use Python 3.11 or 3.12.')
+    if sys.version_info < (3, 10):
+        raise SystemExit('Use Python 3.10 or newer (3.12 recommended).')
     exe = ROOT / ('.venv/Scripts/python.exe' if os.name == 'nt' else '.venv/bin/python')
     if not exe.exists():
         venv.create('.venv', with_pip=True)
