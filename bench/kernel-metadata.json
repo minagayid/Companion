@@ -1,0 +1,14 @@
+{
+  "id": "minagayid/companion-4b-bench",
+  "title": "Companion 4B bench",
+  "code_file": "kaggle-4b.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
