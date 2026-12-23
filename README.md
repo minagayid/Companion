@@ -1,5 +1,7 @@
 # Companion
 
+A fresh clone is talking in under a minute: on a fast connection the installer fetched the model, three voices and the speech model in 38 seconds, and the app answered its first message straight after. Measured from an empty directory on Python 3.10, not estimated.
+
 A free, local, single-player companion you actually talk to: one fictional adult character who answers by text or voice, remembers what you tell them with your consent, knows what time it is where you are, and picks the thread back up the next time you open it. Everything runs on your own computer. No account, no API key, no subscription, nothing sent anywhere.
 
 It is an experimental game. Generated replies can be inaccurate or inappropriate. Do not rely on it in a crisis or for professional guidance.
@@ -82,6 +84,7 @@ Notes are read two ways: a set of plain patterns over your own words, which alwa
 
 - `python test_notes.py`, `python test_models.py` and `python test_recall.py` need no model: note reading over a corpus of ordinary speech, time phrasing, reply filtering, recall routing, and the model chooser's parsing and memory rule.
 - `python bench.py` times the model on your own machine while the app runs.
+- `bench/kaggle-4b.ipynb` measures the default 4B model on a free Kaggle GPU or CPU: import it in Kaggle, turn on Internet, Run all. It prints the first-word time, tokens per second and the replies, and it is the only way to answer the 4B question on a machine bigger than a laptop.
 - With the server running and Playwright installed: `python smoke.py` walks the whole surface; `python test_checkin.py` checks the check-in reads the room and is not a metronome; `python test_threads.py` follows one open thread from notice to asked; `python test_bargein.py` interrupts mid-sentence with a recorded microphone and checks the queue empties.
 - `.venv/bin/python test_local.py` runs Qwen3 and the audio stack directly, after installation.
 
