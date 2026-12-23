@@ -36,7 +36,7 @@ Windows: use `py -3.12 start.py` instead of `python3 start.py`, or double-click 
 
 **What it should look like when it works**
 
-The page opens on the conversation, the character on the left, and the first line is something like "Evening. How did the day land?" The line at the top right reads `LOCAL · QWEN3-4B-Q4_K_M` once the model is loaded. Type something and the reply arrives word by word, with a small line under it giving tokens, tokens per second and seconds.
+The page opens on the conversation: the character lit on the left, their first line set in serif on the right. The line at the top right reads `local · Qwen3-4B-Q4_K_M` once the model is loaded. The room's light follows your clock (sodium at night, cooler at dawn). Type something and the reply arrives word by word, with a small line under it giving tokens, tokens per second and seconds.
 
 ## If it does not work
 
@@ -60,7 +60,7 @@ The page opens on the conversation, the character on the left, and the first lin
 - **Modes.** Just listen keeps the reply to a reflection with no questions and no advice; Give advice asks for one concrete step; Chat asks before it solves. Each one is checked on the finished reply, and if the model cannot hold the shape after one retry the app says so in a labelled line instead of pretending.
 - **Openings and check-ins are written locally**, not by the model, so the first line is instant, fits the time of day, and never turns into an assistant's greeting. If you go quiet mid-conversation they say one short line, once, five and a half to nine minutes in, and it depends on what you were saying. Turn it off in Voice.
 - **Interrupt anything.** Tapping the mic or sending while they talk stops the voice immediately; Escape stops it too. Any reply can be regenerated with Again.
-- **Look, Outfit, Voice.** Name, gender, height, build, coloring, hair and dye, garments, glasses and hoops. Mood and tone change the face, pace and pitch. Read replies aloud speaks each sentence as it streams.
+- **Look, Outfit, Voice.** Name, gender, height, build, coloring, hair and dye, garments, glasses and hoops. Mood and tone change the face, pace and pitch. Read replies aloud speaks each sentence as it streams. These live in a drawer behind `Look & voice`, so the first screen is the person and the conversation, not a settings panel.
 
 ## Choosing the model
 
@@ -90,6 +90,6 @@ Notes are read two ways: a set of plain patterns over your own words, which alwa
 
 ## Licensing
 
-Companion application code is offered under GPL-3.0-only. See LICENSE. Three.js r174 and its loaders are MIT licensed, with the notice in vendor/THREE-LICENSE. The MPFB avatar (`mpfb.glb`) is CC0 and included as supplied, with unused facial targets and suit textures removed. No other TalkingHead avatars are included.
+Companion application code is offered under GPL-3.0-only. See LICENSE. Instrument Serif and Instrument Sans are SIL OFL 1.1, IBM Plex Sans Arabic is SIL OFL 1.1; the font files are in `vendor/fonts` with their licences, so the page needs no network to look right. Three.js r174 and its loaders are MIT licensed, with the notice in vendor/THREE-LICENSE. The MPFB avatar (`mpfb.glb`) is CC0 and included as supplied, with unused facial targets and suit textures removed. No other TalkingHead avatars are included.
 
 Weights are downloaded separately under their own terms. See [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B-GGUF), [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF), [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) and the individual Piper voice cards for [Lessac](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium), [Ryan](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/medium) and [Kareem](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem/medium). Check each voice's terms before redistribution. The GPL covers the game code only.

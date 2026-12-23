@@ -71,20 +71,26 @@ function setPresence(state) {
 }
 
 /* ── tabs ─────────────────────────────────────────────── */
-const TABS = ['Look', 'Outfit', 'Voice', 'Talk', 'Memory']
-const NEXT = ['Next · Outfit', 'Next · Voice', 'Next · Talk', '']
+const TABS = ['Talk', 'Look', 'Outfit', 'Voice', 'Memory']
+const NEXT = { Look: 'Next · Outfit', Outfit: 'Next · Voice', Voice: 'Talk to them' }
 const nav = document.querySelector('nav.tabs')
-let active = 3
+let active = 0
 
+/* Talk is the room. Everything else lives in the drawer, and the drawer opens
+   only when you ask for it, so the first thing you see is the person. */
 function activate(i) {
-  if (i !== 3 && window.cancelMic) cancelMic()
+  if (i !== 0 && window.cancelMic) cancelMic()
   active = i
-  document.querySelectorAll('section[data-tab]').forEach((s, j) => { s.hidden = i !== j })
+  const want = TABS[i]
+  document.querySelectorAll('section[data-tab]').forEach(s => { s.hidden = s.dataset.tab !== want })
   ;[...nav.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j))
-  $('next').hidden = i >= 3
-  $('next').textContent = NEXT[i] || ''
-  if (i === 3) { armIdle(); scrollThread() }
-  if (i === 4) renderMemory()
+  const label = NEXT[want] || ''
+  $('next').hidden = !label
+  $('next').textContent = label
+  document.body.dataset.sheet = want === 'Talk' ? 'closed' : 'open'
+  $('settingsBtn').setAttribute('aria-expanded', String(want !== 'Talk'))
+  if (want === 'Talk') { armIdle(); scrollThread() }
+  if (want === 'Memory') renderMemory()
 }
 TABS.forEach((t, i) => {
   const b = document.createElement('button')
@@ -93,6 +99,19 @@ TABS.forEach((t, i) => {
   nav.append(b)
 })
 $('next').onclick = () => activate(Math.min(4, active + 1))
+$('settingsBtn').onclick = () => activate(active === 0 ? 1 : 0)
+$('sheetClose').onclick = () => activate(0)
+$('scrim').onclick = () => activate(0)
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && active !== 0) { activate(0); return }
+  if (e.key === 'Escape') { clearSpeech(); if (window.cancelMic) cancelMic() }
+})
+
+/* The room takes its light from the clock: sodium at night, cooler at dawn. */
+;(function hourLight() {
+  const h = new Date().getHours()
+  document.body.dataset.hour = h < 5 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'night'
+})()
 
 /* ── thread rendering ─────────────────────────────────── */
 const thread = $('log')
@@ -234,6 +253,11 @@ async function send(text, repeat = false) {
   typingNode = typing()
 
   const id = epoch
+  // A person reads before answering. The pause scales with what was said, so the
+  // first word never lands in the same instant the message does.
+  const reading = 420 + Math.min(1500, clean.length * 16) + Math.random() * 420
+  await new Promise(done => setTimeout(done, reading))
+  if (epoch !== id) return
   let reply = '', node = null, meta = null, scripted = false, brokeMode = false
   const ensure = () => {
     if (!node) {
@@ -606,5 +630,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { se
 window.checkInLine = checkInLine
 window.checkInGap = checkInGap
 
-activate(3)
+activate(0)
 probe().then(open)

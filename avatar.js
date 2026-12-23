@@ -24,12 +24,12 @@ function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  renderer.setSize(w,h,false)
  camera.aspect=w/h
- // Frame the head and shoulders in portrait, the whole figure in full body.
- // A wide, short stage (a phone band) needs a closer camera than a tall one.
- const wide=camera.aspect>1.5
- const target=full?.99:(wide?1.55:1.36)
- camera.position.set(0,target,full?Math.max(3.4,1.9/camera.aspect)
-  :(wide?1.25:Math.max(1.95,1.18/camera.aspect)))
+ // A portrait, not a product shot: the frame holds the head and shoulders and
+ // lets the body fall out of the bottom. Full body steps back to the whole figure.
+ const target=full?.98:1.50
+ const narrow=Math.min(1,Math.max(.55,camera.aspect/.95))
+ const dist=full?Math.max(3.5,1.55/Math.max(.5,camera.aspect)):1.2/narrow
+ camera.position.set(0,target,dist)
  camera.lookAt(0,target,0);camera.updateProjectionMatrix()
 }
 function tint(color){return new T.Color(color)}
@@ -105,11 +105,12 @@ function update(){
   const {type,rest,original}=obj.userData
   const mat=obj.material,attr=obj.geometry.attributes.position
   mat.color.copy(original)
-  if(type==='body')mat.color.multiply(tint(val('skin')).lerp(new T.Color(1,1,1),.10)).multiply(new T.Color(1.04,1.38,1.58))
+  if(type==='body'){mat.color.copy(tint(val('skin'))).multiplyScalar(.97);mat.roughness=.74;mat.metalness=0}
   if(type==='high-poly')mat.color.set(0xffffff)
   if(type==='ponytail01'){
    obj.visible=val('hair')!=='Shaved'
-   mat.color.copy(tint(val('styleDye')==='Full color'?val('dye'):val('base'))).multiplyScalar(3.6)
+   mat.color.copy(tint(val('styleDye')==='Full color'?val('dye'):val('base'))).multiplyScalar(1.12)
+   mat.roughness=.72;mat.metalness=0
   }
   const suit=type.includes('suit')
   if(suit){
@@ -207,13 +208,19 @@ function frame(time){
 async function start(){
  switchView(true)
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
- scene=new T.Scene();camera=new T.PerspectiveCamera(38,1,.03,10)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.1
+ scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.02,10)
  new ResizeObserver(()=>{resize();if(model)update()}).observe(canvas)
  el('zoom').addEventListener('click',update)
- const key=new T.DirectionalLight(0xffe9d8,2.05);key.position.set(2,3,4)
- const rim=new T.DirectionalLight(0xffe4b5,2.5);rim.position.set(-2,2,-3)
- scene.add(new T.HemisphereLight(0xfffafa,0xe9d7cd,1.56),key,rim)
+ // One lamp at the shoulder, one cool edge behind: the unlit side falls into the
+ // room, which is what makes a portrait read as a person and not a mannequin.
+ const key=new T.DirectionalLight(0xffd0a0,4.2);key.position.set(-2.6,2.0,1.6)
+ const rim=new T.DirectionalLight(0x8fb0d8,2.6);rim.position.set(2.2,1.4,-2.0)
+ const back=new T.DirectionalLight(0xffc99a,.6);back.position.set(.4,2.1,-2.6)
+ const fill=new T.HemisphereLight(0x1b1813,0x000000,.12)
+ scene.add(key,rim,back,fill)
  model=(await new GLTFLoader().loadAsync('./mpfb.glb')).scene
  model.traverse(obj=>{
   if(obj.name==='Head'){head=obj;baseRotation=obj.quaternion.clone()}

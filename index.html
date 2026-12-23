@@ -6,29 +6,26 @@
 <title>Companion</title>
 <meta name="color-scheme" content="dark">
 <meta name="description" content="A local companion you talk to. Free, offline, no account.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277%27 fill=%27%23f0a35e%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23e9a567%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="ui.css">
 </head>
-<body data-presence="idle">
-<div class="app">
+<body data-presence="idle" data-sheet="closed" data-hour="evening">
+<div class="room">
+  <div class="grain" aria-hidden="true"></div>
+
   <header class="topbar">
-    <div class="wordmark">Companion<span class="live" aria-hidden="true"></span></div>
-    <small id="engine" class="telemetry">scripted · model not loaded</small>
+    <div class="mark"><span class="dot" aria-hidden="true"></span>Companion</div>
+    <div class="headright">
+      <small id="engine" class="telemetry">scripted · model not loaded</small>
+      <button id="settingsBtn" class="glyph" type="button" aria-expanded="false" aria-controls="sheet">Look &amp; voice</button>
+    </div>
   </header>
 
   <main class="shell">
     <aside class="stage" id="stage">
       <div class="aura" aria-hidden="true"></div>
-      <svg class="scene" viewBox="0 0 430 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <circle cx="215" cy="150" r="165" fill="url(#moonglow)"/>
-        <path fill="#0f1418" d="M0 322Q96 214 196 306T430 258V430H0Z"/>
-        <path fill="#0c1013" d="M0 366Q54 430 178 483Q369 453 430 410V660H0Z"/>
-        <path fill="#0a0d10" d="M0 508Q247 446 430 517V660H0Z"/>
-        <g id="flora"></g>
-        <defs>
-          <radialGradient id="moonglow"><stop offset="0" stop-color="#f0a35e" stop-opacity=".55"/><stop offset=".55" stop-color="#f0a35e" stop-opacity=".1"/><stop offset="1" stop-color="#f0a35e" stop-opacity="0"/></radialGradient>
-        </defs>
-      </svg>
+      <div class="horizon" aria-hidden="true"></div>
+      <svg class="scene" viewBox="0 0 430 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="flora"></g></svg>
       <div class="disc" id="disc">
         <svg id="portrait" viewBox="115 58 200 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your companion"></svg>
       </div>
@@ -41,69 +38,14 @@
       <small id="badge" class="badge"></small>
       <div class="stagefoot">
         <b class="tag" id="tag"></b>
-        <span class="presence" id="presence" aria-live="off">here</span>
       </div>
     </aside>
 
     <section class="panel">
-      <nav class="tabs" aria-label="Sections"></nav>
-
-      <section data-tab="Look" class="settings">
-        <p class="lede">One adjustable face, tied or cropped hair. Try 2D for more styles.</p>
-        <div class="grid">
-          <label>Name<input id="nick" maxlength="16" value="Mira"></label>
-          <label>Gender<select id="gender"><option>Female</option><option>Male</option></select></label>
-          <label>Height <output id="cm"></output><input type="range" id="height" min="145" max="205" value="178"></label>
-          <label>Build <small>slender to broad</small><input type="range" id="build" min="77" max="135" value="100"></label>
-          <label>Skin<input type="color" id="skin" value="#f4d6c2"></label>
-          <label>Eyes<input type="color" id="eye" value="#37867b"></label>
-          <label>Hair<select id="hair"><option>Waves</option><option>Crop</option><option>Bob</option><option>Bun</option><option>Shaved</option></select></label>
-          <label>Hair color<input type="color" id="base" value="#382437"></label>
-          <label id="facialLabel" hidden>Facial hair<select id="facial"><option>Stubble</option><option>Clean</option><option>Beard</option></select></label>
-          <label>Dye<select id="styleDye"><option>Dip dye</option><option>Full color</option><option>Natural</option></select></label>
-          <label>Dye color<input type="color" id="dye" value="#ac4850"></label>
-        </div>
-      </section>
-
-      <section data-tab="Outfit" class="settings" hidden>
-        <p class="lede">Shorts and skirts layer over leggings in 3D. 2D adds illustrated styles and freckles.</p>
-        <div class="grid">
-          <label>Top<select id="topwear"><option>Cardigan</option><option>Sweater</option><option>Striped</option></select></label>
-          <label>Top color<input type="color" id="shirt" value="#df7049"></label>
-          <label>Bottom<select id="bottom"><option>Trousers</option><option>Skirt</option><option>Shorts</option></select></label>
-          <label>Bottom color<input type="color" id="pants" value="#283e50"></label>
-          <label>Footwear<select id="shoe"><option>Sneakers</option><option>Boots</option></select></label>
-          <label>Shoe color<input type="color" id="sole" value="#fff2d5"></label>
-          <label>Glasses<select id="specs"><option>None</option><option>Round</option><option>Square</option></select></label>
-          <label>Extra<select id="extra"><option>None</option><option>Gold hoops</option><option>Freckles</option><option>Beard</option></select></label>
-        </div>
-      </section>
-
-      <section data-tab="Voice" class="settings" hidden>
-        <div class="grid">
-          <label>Mood<select id="mood"><option>Warm</option><option>Enthusiastic</option><option>Quiet</option><option>Playful</option></select></label>
-          <label>Tone<select id="tone"><option>Soft</option><option>Bright</option><option>Deep</option><option>Natural</option></select></label>
-        </div>
-        <label>Local voice<select id="voice"></select></label>
-        <label>Dictation<select id="lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="ar-EG">Arabic (Egypt)</option></select></label>
-        <p class="note">Piper runs here. Arabic replies switch to Kareem. Tone changes pace and pitch.</p>
-        <div class="row">
-          <button id="preview" type="button">Hear sample</button>
-          <button id="stop" type="button">Stop</button>
-        </div>
-        <label class="check"><input type="checkbox" id="read"> Read replies aloud</label>
-        <label class="check"><input type="checkbox" id="checkin" checked> Let them check in when I go quiet</label>
-      </section>
-
-      <section data-tab="Talk" class="talk" hidden>
+      <section data-tab="Talk" class="talk">
         <div class="talkhead">
           <h1 id="chatname"></h1>
-          <div class="row tight">
-            <div id="modes" class="modes" role="group" aria-label="Reply mode"></div>
-            <button id="pin" class="quiet" type="button" disabled>Keep a memory</button>
-            <button id="silence" class="quiet" type="button">Stop voice</button>
-            <button id="clear" class="quiet" type="button">Start over</button>
-          </div>
+          <span class="presence" id="presence" aria-live="off">here</span>
         </div>
         <div id="log" class="thread" role="log" aria-live="polite"></div>
         <form class="composer" autocomplete="off">
@@ -112,30 +54,93 @@
           </button>
           <input dir="auto" id="msg" maxlength="1400" required placeholder="What is on your mind?" aria-label="Message">
           <button class="send" id="send" type="submit" aria-label="Send">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </form>
         <p class="note">Dictation fills a draft you can edit. Nothing leaves this computer.</p>
       </section>
 
-      <section data-tab="Memory" class="settings" hidden>
-        <h2>What they remember</h2>
-        <p class="lede">Facts you keep are handed to the model with every reply. Twelve at most. Stored in this browser profile, readable by anyone using it.</p>
-        <div class="row">
-          <input id="fact" maxlength="200" placeholder="I like to be called Mina" aria-label="New memory">
-          <button id="remember" type="button">Remember</button>
+      <aside class="sheet" id="sheet" aria-label="Companion settings">
+        <div class="sheettop">
+          <nav class="tabs" aria-label="Sections"></nav>
+          <button id="sheetClose" class="glyph close" type="button" aria-label="Close settings">Close</button>
         </div>
-        <div id="facts" class="facts"></div>
-        <h2 class="gap">Noticed, not yet kept</h2>
-        <p class="lede">Drafted from what you said. Nothing is used until you keep it.</p>
-        <div id="noticed" class="facts"></div>
-        <h2 class="gap">Open threads</h2>
-        <p class="lede">Things you mentioned that are still unfinished. They come up in greetings, once.</p>
-        <div id="threads" class="facts"></div>
-      </section>
 
-      <button id="next" class="primary wide" type="button"></button>
-      <small role="status" id="status" class="status"></small>
+        <section data-tab="Look" class="settings" hidden>
+          <p class="lede">One adjustable face, tied or cropped hair. Try 2D for more styles.</p>
+          <div class="grid">
+            <label>Name<input id="nick" maxlength="16" value="Mira"></label>
+            <label>Gender<select id="gender"><option>Female</option><option>Male</option></select></label>
+            <label>Height <output id="cm"></output><input type="range" id="height" min="145" max="205" value="178"></label>
+            <label>Build <small>slender to broad</small><input type="range" id="build" min="77" max="135" value="100"></label>
+            <label class="swatch">Skin<input type="color" id="skin" value="#e8c3a5"></label>
+            <label class="swatch">Eyes<input type="color" id="eye" value="#4d6f63"></label>
+            <label>Hair<select id="hair"><option>Waves</option><option>Crop</option><option>Bob</option><option>Bun</option><option>Shaved</option></select></label>
+            <label class="swatch">Hair color<input type="color" id="base" value="#2b1e22"></label>
+            <label id="facialLabel" hidden>Facial hair<select id="facial"><option>Stubble</option><option>Clean</option><option>Beard</option></select></label>
+            <label>Dye<select id="styleDye"><option>Dip dye</option><option>Full color</option><option>Natural</option></select></label>
+            <label class="swatch">Dye color<input type="color" id="dye" value="#8c4a44"></label>
+          </div>
+        </section>
+
+        <section data-tab="Outfit" class="settings" hidden>
+          <p class="lede">Shorts and skirts layer over leggings in 3D. 2D adds illustrated styles and freckles.</p>
+          <div class="grid">
+            <label>Top<select id="topwear"><option>Sweater</option><option>Cardigan</option><option>Striped</option></select></label>
+            <label class="swatch">Top color<input type="color" id="shirt" value="#7c4a3f"></label>
+            <label>Bottom<select id="bottom"><option>Trousers</option><option>Skirt</option><option>Shorts</option></select></label>
+            <label class="swatch">Bottom color<input type="color" id="pants" value="#2b3a46"></label>
+            <label>Footwear<select id="shoe"><option>Sneakers</option><option>Boots</option></select></label>
+            <label class="swatch">Shoe color<input type="color" id="sole" value="#e9e0d0"></label>
+            <label>Glasses<select id="specs"><option>None</option><option>Round</option><option>Square</option></select></label>
+            <label>Extra<select id="extra"><option>None</option><option>Gold hoops</option><option>Freckles</option><option>Beard</option></select></label>
+          </div>
+        </section>
+
+        <section data-tab="Voice" class="settings" hidden>
+          <div class="grid">
+            <label>Mood<select id="mood"><option>Warm</option><option>Enthusiastic</option><option>Quiet</option><option>Playful</option></select></label>
+            <label>Tone<select id="tone"><option>Soft</option><option>Bright</option><option>Deep</option><option>Natural</option></select></label>
+          </div>
+          <label>Local voice<select id="voice"></select></label>
+          <label>Dictation<select id="lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="ar-EG">Arabic (Egypt)</option></select></label>
+          <p class="note">Piper runs here. Arabic replies switch to Kareem. Tone changes pace and pitch.</p>
+          <div class="row">
+            <button id="preview" type="button">Hear sample</button>
+            <button id="stop" type="button">Stop</button>
+          </div>
+          <label class="check"><input type="checkbox" id="read"> Read replies aloud</label>
+          <label class="check"><input type="checkbox" id="checkin" checked> Let them check in when I go quiet</label>
+        </section>
+
+        <section data-tab="Memory" class="settings" hidden>
+          <h2>What they remember</h2>
+          <p class="lede">Facts you keep are handed to the model with every reply. Twelve at most. Stored in this browser profile, readable by anyone using it.</p>
+          <div class="row">
+            <input id="fact" maxlength="200" placeholder="I like to be called Mina" aria-label="New memory">
+            <button id="remember" type="button">Remember</button>
+          </div>
+          <div id="facts" class="facts"></div>
+          <h2 class="gap">Noticed, not yet kept</h2>
+          <p class="lede">Drafted from what you said. Nothing is used until you keep it.</p>
+          <div id="noticed" class="facts"></div>
+          <h2 class="gap">Open threads</h2>
+          <p class="lede">Things you mentioned that are still unfinished. They come up in greetings, once.</p>
+          <div id="threads" class="facts"></div>
+        </section>
+
+        <button id="next" class="primary wide" type="button"></button>
+        <small role="status" id="status" class="status"></small>
+      </aside>
+
+      <div class="scrim" id="scrim"></div>
+
+      <div class="modes" id="modes" role="group" aria-label="Reply mode"></div>
+      <div class="row tight">
+        <button id="pin" class="quiet" type="button" disabled>Keep a memory</button>
+        <button id="silence" class="quiet" type="button">Stop voice</button>
+        <button id="clear" class="quiet" type="button">Start over</button>
+      </div>
     </section>
   </main>
 </div>
