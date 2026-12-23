@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23e9a567%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="ui.css">
 </head>
-<body data-presence="idle" data-sheet="closed" data-hour="evening">
+<body data-presence="idle" data-sheet="closed" data-hour="evening" data-face="none">
 <div class="room">
   <div class="grain" aria-hidden="true"></div>
 
@@ -33,8 +33,8 @@
       <small id="badge" class="badge"></small>
       <div class="stagefoot">
         <div id="views" class="views">
+          <button id="flat" type="button" aria-pressed="false">Face</button>
           <button id="view3" type="button" aria-pressed="false">3D</button>
-          <button id="flat" type="button" aria-pressed="true">2D</button>
           <button id="zoom" type="button">Full</button>
         </div>
         <b class="tag" id="tag"></b>
@@ -44,8 +44,11 @@
     <section class="panel">
       <section data-tab="Talk" class="talk">
         <div class="talkhead">
-          <h1 id="chatname"></h1>
-          <span class="presence" id="presence" aria-live="off">here</span>
+          <div class="who">
+            <h1 id="chatname"></h1>
+            <span class="presence" id="presence" aria-live="off">here</span>
+          </div>
+          <span class="pulse" id="pulse" aria-hidden="true"></span>
         </div>
         <div id="log" class="thread" role="log" aria-live="polite"></div>
         <form class="composer" autocomplete="off">

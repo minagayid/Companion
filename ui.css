@@ -65,7 +65,17 @@ h1,h2,p{margin:0}
 .glyph.close{color:var(--dim);flex:0 0 auto}
 
 /* ── shell ───────────────────────────────────────────── */
-.shell{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,56fr) minmax(0,44fr)}
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,56fr) minmax(0,44fr);position:relative}
+body[data-face=none] .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body[data-face=none] .stage{position:absolute;inset:0;border:0;pointer-events:none;z-index:15}
+body[data-face=none] .stage .aura{top:44%;width:min(70%,560px)}
+body[data-face=none] .stagefoot{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+body[data-face=none] .stagefoot>*{pointer-events:auto}
+body[data-face=none] .stagefoot .tag{display:none}
+body[data-face=none] .panel{grid-column:1;align-items:center;padding:0 clamp(20px,6vw,80px);z-index:10}
+body[data-face=none] .talk{width:min(100%,660px)}
+body[data-face=none] .panel>.modes,body[data-face=none] .panel>.row{width:min(100%,660px)}
+body[data-face=none] .turn.them p{max-width:46ch}
 
 /* ── stage: one figure in a dark room ────────────────── */
 .stage{position:relative;min-height:0;overflow:hidden}
@@ -110,15 +120,24 @@ body[data-rig=present] .disc[hidden]{display:none}
   position:relative;z-index:10}
 .panel>section.talk{flex:1 1 auto}
 .talk{flex:1;min-height:0;display:flex;flex-direction:column;padding:clamp(10px,3vh,34px) 0 0}
-.talkhead{flex:0 0 auto;display:flex;align-items:baseline;gap:14px;padding-bottom:20px}
+.talkhead{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-bottom:22px}
+.who{display:flex;align-items:baseline;gap:14px}
+.pulse{display:block;width:74px;height:1px;border-radius:1px;
+  background:linear-gradient(90deg,transparent,var(--lamp) 18%,var(--lamp) 82%,transparent);
+  opacity:.34;transform:scaleX(.42);transform-origin:left center;
+  transition:opacity .5s var(--ease)}
+body[data-presence=listening] .pulse{opacity:.55}
+body[data-presence=thinking] .pulse{opacity:.7}
+body[data-presence=speaking] .pulse{opacity:1}
 h1{font:400 clamp(25px,2.1vw,30px)/1 var(--serif);letter-spacing:.005em;color:var(--ink)}
 .presence{font:11px/1 var(--sans);letter-spacing:.06em;color:var(--lamp);opacity:.85;
   transition:opacity .3s}
 .presence:empty{display:none}
 
-.thread{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;
+.thread{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;
   padding:0 2px 8px 0;overscroll-behavior:contain;scroll-behavior:smooth}
 
+.thread>:first-child{margin-top:auto}
 .turn{display:grid;gap:6px;padding:0 0 22px;animation:rise .5s var(--ease) both}
 .turn.cont{padding-bottom:12px}
 .turn.cont .meta{display:none}
@@ -285,6 +304,7 @@ body[data-rig=absent] .views{gap:14px}
 }
 @media(max-width:700px){
   .telemetry{display:none}
+  body[data-face=none] .stagefoot{top:0;left:104px;bottom:auto;height:66px;align-items:center;padding:0}
 }
 @media(max-width:600px){
   .grid{grid-template-columns:1fr}

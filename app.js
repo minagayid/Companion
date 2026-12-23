@@ -82,7 +82,10 @@ function activate(i) {
   if (i !== 0 && window.cancelMic) cancelMic()
   active = i
   const want = TABS[i]
-  document.querySelectorAll('section[data-tab]').forEach(s => { s.hidden = s.dataset.tab !== want })
+  // Talk is the base layer: the drawer opens over the room, it does not replace it.
+  document.querySelectorAll('section[data-tab]').forEach(s => {
+    s.hidden = s.dataset.tab === 'Talk' ? false : s.dataset.tab !== want
+  })
   ;[...nav.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j))
   const label = NEXT[want] || ''
   $('next').hidden = !label
@@ -625,6 +628,23 @@ $('clear').onclick = () => {
 }
 $('silence').onclick = () => { clearSpeech(); setStatus('') }
 $('checkin').onchange = () => { if ($('checkin').checked) { session.nudged = false; armIdle() } }
+
+/* The line under the name is the presence: it follows the voice while they
+   speak and rests when they do not, so nothing on screen moves for its own sake. */
+const pulse = $('pulse')
+function pulseLoop () {
+  requestAnimationFrame(pulseLoop)
+  if (!pulse) return
+  if (document.body.dataset.presence !== 'speaking') {
+    if (pulse.dataset.rest !== '1') { pulse.style.transform = 'scaleX(.42)'; pulse.dataset.rest = '1' }
+    return
+  }
+  pulse.dataset.rest = '0'
+  const m = window.mouth ? window.mouth() : [0]
+  const open = Math.max(0, Math.min(1, (m && m[0]) || 0))
+  pulse.style.transform = `scaleX(${(.3 + open * .7).toFixed(3)})`
+}
+requestAnimationFrame(pulseLoop)
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { session.lastInput = Date.now(); armIdle() } })
 window.checkInLine = checkInLine

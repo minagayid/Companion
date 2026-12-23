@@ -4,16 +4,20 @@ const el=id=>document.getElementById(id), val=id=>el(id).value
 const canvas=el('viewport'), badge=el('badge')
 let dirty=true,lastMouth=0
 let scene,camera,renderer,model,head,baseRotation,full=false,angle=0,lastX,meshes=[],active=true
-function switchView(enable){
- dirty=true;active=enable
- canvas.hidden=!active
- const disc=document.getElementById('disc');if(disc)disc.style.display=active&&model?'none':''
- el('flat').setAttribute('aria-pressed',!active)
- el('view3').setAttribute('aria-pressed',active)
- el('zoom').hidden=!active
- badge.hidden=!active
+/* Three states for the stage: 'none' (the room and the conversation, which is
+   the first screen), 'flat' (the drawn portrait) and 'rig' (the 3D mesh). */
+let mode='none'
+function switchView(next){
+ mode=next;dirty=true;active=next==='rig'
+ canvas.hidden=next!=='rig'
+ const disc=document.getElementById('disc');if(disc)disc.style.display=next==='flat'?'':'none'
+ document.body.dataset.face=next
+ el('flat').setAttribute('aria-pressed',next==='flat')
+ el('view3').setAttribute('aria-pressed',next==='rig')
+ el('zoom').hidden=next!=='rig'
+ badge.hidden=next!=='rig'
 }
-el('flat').onclick=()=>switchView(false)
+el('flat').onclick=()=>switchView(mode==='flat'?'none':'flat')
 el('zoom').onclick=()=>{full=!full;el('zoom').textContent=full?'Portrait':'Full body';resize()}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);lastX=e.clientX}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){dirty=true;angle+=.012*(e.clientX-lastX);lastX=e.clientX}}
@@ -256,12 +260,12 @@ el('view3').onclick=async()=>{
    document.body.dataset.rig='absent'
    el('view3').hidden=true
    el('view3').textContent='3D'
-   switchView(false)
+   switchView('none')
    return
   }
   el('view3').textContent='3D'
  }
- switchView(true)
+ switchView(mode==='rig'?'none':'rig')
 }
-// Start in 2D: the drawing is always there, needs no download and cannot fail.
-switchView(false)
+// Start with no figure at all: the room, the name and the talk.
+switchView('none')
