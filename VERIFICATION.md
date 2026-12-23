@@ -80,12 +80,32 @@ The default 4B model was **not measurable here**: `Qwen3-4B-Q4_K_M.gguf` downloa
 
 - `python test_notes.py` and `python test_recall.py`: 20 unit checks over note reading, time phrasing, just-listen filtering, think-block removal, repeated openings and recall routing. Passing.
 - `python smoke.py` against a running server with Qwen3-0.6B-Q8_0: opening line, one real exchange, memory kept and surviving a reload, the notebook sections, drafting a memory, starting over, Look and Outfit, and the 360-pixel layout. Passing.
-- Streaming was exercised end to end on that model: the reply arrives as `delta` events, the client paints them with a caret, and the finished turn records tokens, tokens per second and elapsed time (1.1 to 2.6 tok/s on the machine used; the 4B default will be slower).
+- Streaming was exercised end to end on that model: the reply arrives as `delta` events, the client paints them with a caret, and the finished turn records tokens, tokens per second and elapsed time (1.1 to 2.6 tok/s on the machine used; the 4B does not fit on this box and was measured on a Tesla T4 instead, below).
 - The notebook was exercised with and without the model: `POST /extract` returned `My dog is called Biscuit.`, `I live in Alexandria.` and the open thread `call my sister back about the money | tomorrow`.
+
+## Run on a Kaggle GPU (Tesla T4, 16 GB, 4 CPU cores)
+
+The default model, `Qwen3-4B-Q4_K_M.gguf` (2.5 GB, sha256 matches `assets.json`), n_ctx 4096, all layers offloaded. Model load 3.5 s. Run from `bench/kaggle-4b.ipynb`: https://www.kaggle.com/code/minagayid/companion-4b-bench
+
+| turn | first word | total | tokens | tok/s |
+| --- | --- | --- | --- | --- |
+| 1 (includes prompt processing) | 16.7 s | 20.3 s | 23 | 1.1 |
+| 2 | 2.7 s | 6.6 s | 25 | 3.8 |
+| 3 | 2.7 s | 7.2 s | 28 | 3.9 |
+
+The three replies, as produced:
+
+1. "I see you're still holding onto that call. Should we check if she's okay or just let it sit?"
+2. "I understand why you might be avoiding it. Let's see if we can find a way to handle that without getting stuck."
+3. "I'd say it's okay to take a breath and come back when you're ready. You don't have to face that right now."
+
+The same notebook also ran the model on the kernel's four CPU cores: load 3.7 s, first turn 15.9 s to first word and 19.6 s total (24 tokens, 1.2 tok/s), second turn 1.4 s to first word and 4.0 s total (16 tokens, 4.0 tok/s). The CPU figures are close to the GPU ones because the kernel's GPU step was slow for its own reasons (small batches, a shared T4); they are not a claim that CPU equals GPU.
+
+Three turns is a first read, not a study: it says the 4B holds a thread and does not fall into assistant phrasing the way the 0.6B does, on these prompts. It says nothing about a longer conversation, and nothing about how it behaves on a desktop GPU.
 
 ## Not run here
 
-- Qwen3-4B, the default model: it was downloaded and hash-checked, but it does not fit in this machine's memory, so the default path is unmeasured here for speed and for quality. Every prompt path is shared with the 0.6B run, so the plumbing is exercised; the output quality and the latency at that size are not.
+- Qwen3-4B, the default model: it does not fit in this machine's memory, so it was measured on a Kaggle Tesla T4 instead (section above). That gives its speed on a T4 and a three-turn read on quality; it does not say how it behaves on a desktop with 8 GB, or across a long conversation.
 - Whisper dictation: not installed, so dictation and `test_local.py` remain unrun. The speech path itself was measured (above).
 - The 3D rig: `mpfb.glb` was added to the repository after most of this work, and the browser checks were run both without it (drawn presence, 3D switch hidden) and with it (rig loads, portrait framing, switch between 3D and 2D). The morph-target animation of the rig itself was not re-verified frame by frame here.
 - Arabic conversation quality, and the Egyptian Arabic phrasing in the prompt.
