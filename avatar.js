@@ -14,7 +14,6 @@ function switchView(enable){
  badge.hidden=!active
 }
 el('flat').onclick=()=>switchView(false)
-el('view3').onclick=()=>switchView(true)
 el('zoom').onclick=()=>{full=!full;el('zoom').textContent=full?'Portrait':'Full body';resize()}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);lastX=e.clientX}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){dirty=true;angle+=.012*(e.clientX-lastX);lastX=e.clientX}}
@@ -205,8 +204,11 @@ function frame(time){
  model.rotation.y=angle
  renderer.render(scene,camera)
 }
-async function start(){
- switchView(true)
+// The drawn portrait is the default surface. The rig is a click away, and its
+// 16 MB mesh is only fetched when someone actually asks for 3D.
+let rigReady=false
+async function ensureRig(){
+ if(rigReady)return true
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))
  renderer.toneMapping=T.ACESFilmicToneMapping
@@ -239,15 +241,27 @@ async function start(){
   bone.quaternion.premultiply(parent.clone().invert().multiply(spin).multiply(parent))
  }
  document.body.dataset.rig='present'
- makeWear();update();resize();switchView(active)
+ rigReady=true
+ makeWear();update();resize()
  renderer.render(scene,camera);badge.textContent=''
  requestAnimationFrame(frame)
+ return true
 }
-start().catch(err=>{
- console.error(err)
- // No rig in the folder: the drawn presence is the product, not an error screen.
- document.body.dataset.rig='absent'
- switchView(false)
- el('view3').hidden=true
- el('badge').textContent=''
-})
+el('view3').onclick=async()=>{
+ if(!rigReady){
+  el('view3').textContent='Loading'
+  try{ await ensureRig() }catch(err){
+   console.error(err)
+   // No rig in the folder: the drawn presence is the product, not an error screen.
+   document.body.dataset.rig='absent'
+   el('view3').hidden=true
+   el('view3').textContent='3D'
+   switchView(false)
+   return
+  }
+  el('view3').textContent='3D'
+ }
+ switchView(true)
+}
+// Start in 2D: the drawing is always there, needs no download and cannot fail.
+switchView(false)
