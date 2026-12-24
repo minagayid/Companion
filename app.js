@@ -59,7 +59,7 @@ let facts = read(KEY.facts, [])
 let noticed = read(KEY.noticed, [])
 let threads = read(KEY.threads, [])
 let log = read(KEY.log, [])          // [{role:'user'|'them', text, ts}]
-let epoch = 0, online = false, modelName = '', busy = false, extractMark = 0
+let epoch = 0, online = false, modelName = '', providerName = '', busy = false, extractMark = 0
 let session = { nudged: false, lastInput: Date.now() }
 let typingNode = null
 
@@ -333,7 +333,8 @@ async function send(text, repeat = false) {
   } else if (meta) {
     const flag = document.createElement('div')
     flag.className = 'flag'
-    flag.textContent = `${meta.tokens || '?'} tok · ${meta.tok_s || '?'} tok/s · ${(meta.ms / 1000).toFixed(1)} s`
+    const who = meta.provider && meta.provider !== 'local' ? `${meta.provider} · ` : ''
+    flag.textContent = `${who}${meta.tokens || '?'} tok · ${meta.tok_s || '?'} tok/s · ${(meta.ms / 1000).toFixed(1)} s`
     el.append(flag)
     showTelemetry(meta)
   }
@@ -594,7 +595,7 @@ function armIdle() {
 /* ── telemetry ────────────────────────────────────────── */
 function showTelemetry(meta) {
   if (!online) return
-  const base = `local · ${modelName || 'model'}`
+  const base = `${providerName || 'local'} · ${modelName || 'model'}`
   $('engine').textContent = meta && meta.tok_s
     ? `${base} · ${meta.tok_s} tok/s · ${(meta.ms / 1000).toFixed(1)}s`
     : base
@@ -608,7 +609,8 @@ async function probe() {
     loadVoices(info)
     online = !!info.ready
     modelName = info.model || ''
-    $('engine').textContent = online ? `local · ${modelName}` : 'scripted · model not loaded'
+    providerName = info.provider || 'local'
+    $('engine').textContent = online ? `${providerName} · ${modelName}` : 'scripted · model not loaded'
   } catch {
     $('engine').textContent = 'scripted · runtime not reachable'
   }

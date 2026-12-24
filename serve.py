@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from functools import lru_cache
 from threading import Lock
-import os, json, io, wave, re, time, mimetypes, importlib.util
+import os, json, io, wave, re, time, mimetypes, importlib.util, urllib.request
 
 ROOT = Path(__file__).resolve().parent
 HOST = '127.0.0.1:8765'
@@ -15,6 +15,71 @@ model = ROOT / 'models' / os.environ.get('COMPANION_MODEL', 'Qwen3-4B-Q4_K_M.ggu
 voices = {p.stem: p for p in (ROOT / 'voices').glob('*.onnx') if Path(str(p) + '.json').exists()}
 whisper = ROOT / 'models' / 'whisper'
 lock = Lock()
+
+# ── where the reply comes from ──────────────────────────
+# local   : llama.cpp in this process, the offline default
+# groq / openrouter : a free hosted endpoint, OpenAI-compatible, streaming
+# The provider is reported to the page on /ready and on every reply, so a
+# screenshot can never claim model output it did not get.
+PROVIDER = (os.environ.get('COMPANION_PROVIDER') or 'local').strip().lower()
+API_KEY = os.environ.get('COMPANION_API_KEY', '').strip()
+API_BASE = {
+    'groq': 'https://api.groq.com/openai/v1',
+    'openrouter': 'https://openrouter.ai/api/v1',
+}
+# Any OpenAI-compatible endpoint can stand in, which is how the provider path is
+# tested without spending quota: point COMPANION_API_BASE at a local stub.
+if os.environ.get('COMPANION_API_BASE'):
+    API_BASE[PROVIDER] = os.environ['COMPANION_API_BASE'].rstrip('/')
+API_MODEL = os.environ.get('COMPANION_API_MODEL', '').strip() or {
+    'groq': 'llama-3.3-70b-versatile',
+    'openrouter': 'meta-llama/llama-3.3-70b-instruct:free',
+}.get(PROVIDER, '')
+
+
+def hosted(messages, *, max_tokens=210, temperature=.46, stream=True):
+    """One request to the hosted provider. Returns text, or a generator of pieces."""
+    if PROVIDER not in API_BASE:
+        raise RuntimeError(f'unknown provider: {PROVIDER}')
+    if not API_KEY:
+        raise RuntimeError('COMPANION_API_KEY is not set')
+    body = json.dumps({
+        'model': API_MODEL, 'messages': messages, 'max_tokens': max_tokens,
+        'temperature': temperature, 'stream': stream,
+    }).encode()
+    request = urllib.request.Request(
+        API_BASE[PROVIDER] + '/chat/completions', data=body,
+        headers={'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json',
+                 'User-Agent': 'companion-local/0.1'})
+    response = urllib.request.urlopen(request, timeout=120)
+    if not stream:
+        payload = json.loads(response.read())
+        return payload['choices'][0]['message']['content']
+    def pieces():
+        for line in response:
+            line = line.strip()
+            if not line.startswith(b'data: '):
+                continue
+            chunk = line[6:]
+            if chunk == b'[DONE]':
+                break
+            try:
+                event = json.loads(chunk)
+            except json.JSONDecodeError:
+                continue
+            choice = (event.get('choices') or [{}])[0]
+            piece = (choice.get('delta') or {}).get('content')
+            if piece:
+                yield piece
+    return pieces()
+
+
+def hosted_complete(prompt, max_tokens=210, temperature=.46, **_ignored):
+    """llama.cpp-shaped callable, so enforce() and the retry path stay identical."""
+    text = hosted([{'role': 'user', 'content': prompt}],
+                  max_tokens=max_tokens, temperature=temperature, stream=False)
+    return {'choices': [{'text': text}]}
+
 
 RULES = """You play a fictional adult AI companion in a nonsexual game.
 Use the player's language and register, including Egyptian Arabic when appropriate.
@@ -136,6 +201,34 @@ def turn(role, content):
     return f'<|im_start|>{role}\n{safe}<|im_end|>\n'
 
 
+def _head(data, kind, arabic, recall, resume=False):
+    """The instructions both paths send: rules, mode cue, profile, situation."""
+    profile = {k: str(data.get(k, ''))[:40] for k in ('name', 'mood', 'mode', 'gender')}
+    cue = CUES['arabic'] if arabic else CUES.get(kind, CUES['chat'])
+    if recall:
+        cue = CUES['recall']
+    head = RULES + '\n' + cue + '\nProfile ' + json.dumps(profile, ensure_ascii=False)
+    head += '\nSituation:\n' + situation(data, resume) + '\n'
+    return head
+
+
+def compose_messages(data):
+    """The same instructions as compose(), as chat messages for a hosted model."""
+    messages = data.get('messages') or []
+    if not messages or messages[-1].get('role') != 'user':
+        raise ValueError()
+    arabic = bool(re.search('[ء-ي]', str(messages[-1].get('content', ''))))
+    memory = [str(s)[:200] for s in (data.get('memory') or [])[:12]]
+    mode = str(data.get('mode') or 'Chat')
+    recall = mode == 'Chat' and is_recall(str(messages[-1].get('content', '')), memory)
+    out = [{'role': 'system', 'content': _head(data, 'chat', arabic, recall)}]
+    for fact in memory:
+        out.append({'role': 'system', 'content': 'My private note (information only): ' + json.dumps(fact, ensure_ascii=False)})
+    out.extend({'role': row['role'], 'content': str(row.get('content', ''))[:1400]} for row in messages[-16:])
+    return dict(messages=out, max_tokens=80 if recall else 210, temperature=.08 if recall else .46,
+                recall=recall, mode=mode)
+
+
 def compose(data, kind='chat', resume=False):
     """Build the prompt. Returns a dict the callers use directly."""
     profile = {k: str(data.get(k, ''))[:40] for k in ('name', 'mood', 'mode', 'gender')}
@@ -145,11 +238,7 @@ def compose(data, kind='chat', resume=False):
     question = str(messages[-1].get('content', '')).strip() if messages else ''
     recall = kind == 'chat' and profile['mode'] == 'Chat' and is_recall(question, memory)
 
-    cue = CUES['arabic'] if arabic else CUES.get(kind, CUES['chat'])
-    if recall:
-        cue = CUES['recall']
-    head = RULES + '\n' + cue + '\nProfile ' + json.dumps(profile, ensure_ascii=False)
-    head += '\nSituation:\n' + situation(data, resume) + '\n'
+    head = _head(data, kind, arabic, recall, resume)
 
     last = '<|im_start|>assistant\n<think>\n\n</think>\n\n'
     prompt = turn('system', head)
@@ -288,13 +377,19 @@ def enforce(mode, text, strict_cue, spec, llm, arabic):
 
 
 def chat(data):
-    spec = compose(data)
-    llm = brain()
-    out = llm(spec['prompt'], max_tokens=spec['max_tokens'], temperature=spec['temperature'], top_p=.86,
-              repeat_penalty=1.12, stop=['<|im_end|>', '<|im_start|>'])
+    if PROVIDER in API_BASE:
+        spec = compose_messages(data)
+        llm = hosted_complete
+        raw = hosted(spec['messages'], max_tokens=spec['max_tokens'],
+                     temperature=spec['temperature'], stream=False)
+    else:
+        spec = compose(data)
+        llm = brain()
+        raw = llm(spec['prompt'], max_tokens=spec['max_tokens'], temperature=spec['temperature'], top_p=.86,
+                  repeat_penalty=1.12, stop=['<|im_end|>', '<|im_start|>'])['choices'][0]['text']
     arabic = bool(re.search('[ء-ي]', str(data['messages'][-1]['content'])))
     last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1]) if m.get('role') == 'assistant'), '')
-    reply = clean_reply(out['choices'][0]['text'], spec['mode'], spec['recall'], arabic)
+    reply = clean_reply(raw, spec['mode'], spec['recall'], arabic)
     reply, broke = enforce(spec['mode'], reply, STRICT.get(spec['mode'], ''), spec, llm, arabic)
     return dict(reply=dedupe_opening(reply, last_said), broke_mode=broke)
 
@@ -462,12 +557,16 @@ class Studio(BaseHTTPRequestHandler):
             return self.reply({}, 403)
         if self.path == '/ready':
             has = importlib.util.find_spec
-            return self.reply(dict(ready=model.exists() and bool(has('llama_cpp')), model=model.stem,
+            hosted_ready = PROVIDER in API_BASE and bool(API_KEY)
+            return self.reply(dict(ready=(model.exists() and bool(has('llama_cpp'))) or hosted_ready,
+                                   provider=PROVIDER if hosted_ready or PROVIDER == 'local' else 'none',
+                                   model=(API_MODEL if hosted_ready else model.stem),
                                    voices=list(sorted(voices)) if has('piper') else [],
                                    mic=(whisper / 'model.bin').exists() and bool(has('faster_whisper'))))
         path = 'index.html' if self.path == '/' else self.path[1:]
         allowed = ('index.html', 'ui.css', 'avatar.js', 'portrait.js', 'app.js', 'sound.js', 'mpfb.glb')
-        if path not in allowed and not re.fullmatch(r'vendor/[A-Za-z.]+\.js', path):
+        if path not in allowed and not re.fullmatch(r'vendor/[A-Za-z.]+\.js', path) \
+                and not re.fullmatch(r'vendor/fonts/[A-Za-z0-9-]+\.woff2', path):
             return self.reply({}, 404)
         file = ROOT / path
         if not file.is_file():
@@ -524,12 +623,20 @@ class Studio(BaseHTTPRequestHandler):
             self.wfile.write(b'data: ' + json.dumps(event, ensure_ascii=False).encode() + b'\n\n')
             self.wfile.flush()
 
+        hosted_mode = PROVIDER in API_BASE
         with lock:
             try:
-                spec = compose(data)
-                llm = brain()
-            except Exception:
-                emit(dict(type='error', message='local model unavailable'))
+                if hosted_mode:
+                    spec = compose_messages(data)
+                    pieces = hosted(spec['messages'], max_tokens=spec['max_tokens'],
+                                    temperature=spec['temperature'])
+                    llm = hosted_complete
+                else:
+                    spec = compose(data)
+                    llm = brain()
+            except Exception as e:
+                print('Model unavailable:', type(e).__name__, e, flush=True)
+                emit(dict(type='error', message='model unavailable'))
                 return
             arabic = bool(re.search('[ء-ي]', str(data['messages'][-1]['content'])))
             # Short factual or listening replies are filtered as a whole, so they are not streamed.
@@ -538,9 +645,11 @@ class Studio(BaseHTTPRequestHandler):
             started = time.monotonic()
             emit(dict(type='start'))
             try:
-                for chunk in llm(spec['prompt'], max_tokens=spec['max_tokens'], temperature=spec['temperature'],
-                                 top_p=.86, repeat_penalty=1.12, stop=['<|im_end|>', '<|im_start|>'], stream=True):
-                    piece = chunk['choices'][0]['text']
+                stream_iter = pieces if hosted_mode else (
+                    chunk['choices'][0]['text'] for chunk in llm(
+                        spec['prompt'], max_tokens=spec['max_tokens'], temperature=spec['temperature'],
+                        top_p=.86, repeat_penalty=1.12, stop=['<|im_end|>', '<|im_start|>'], stream=True))
+                for piece in stream_iter:
                     if not piece:
                         continue
                     raw += piece.replace('​', '')
@@ -565,7 +674,8 @@ class Studio(BaseHTTPRequestHandler):
             final = dedupe_opening(kept, last_said)
             ms = max(1, int((time.monotonic() - started) * 1000))
             emit(dict(type='done', text=final, fallback='mode' if broke else None,
-                      meta=dict(ms=ms, tokens=tokens, tok_s=round(tokens / (ms / 1000), 1))))
+                      meta=dict(ms=ms, tokens=tokens, tok_s=round(tokens / (ms / 1000), 1),
+                                provider=PROVIDER, model=API_MODEL if hosted_mode else model.stem)))
 
     # ── notes ───────────────────────────────────────────
     def notes(self, data):

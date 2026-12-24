@@ -62,6 +62,30 @@ The page opens on the conversation: the character lit on the left, their first l
 - **Interrupt anything.** Tapping the mic or sending while they talk stops the voice immediately; Escape stops it too. Any reply can be regenerated with Again.
 - **Look, Outfit, Voice.** Name, gender, height, build, coloring, hair and dye, garments, glasses and hoops. Mood and tone change the face, pace and pitch. Read replies aloud speaks each sentence as it streams. These live in a drawer behind `Look & voice`, so the first screen is the person and the conversation, not a settings panel.
 
+## Where the reply comes from
+
+By default everything runs here: `start.py` downloads Qwen3 and llama.cpp answers.
+If this computer cannot hold the model, the app can use a free hosted endpoint
+instead, and it says which one answered.
+
+```bash
+COMPANION_PROVIDER=groq COMPANION_API_KEY=... python3 start.py
+# or: COMPANION_PROVIDER=openrouter COMPANION_API_KEY=...
+```
+
+- `local` (default) - llama.cpp in this process, no key, no network.
+- `groq`, `openrouter` - any OpenAI-compatible endpoint. `COMPANION_API_MODEL`
+  picks the model; `COMPANION_API_BASE` points the provider at another endpoint,
+  which is how the path is tested without spending quota.
+- The header reads `groq · llama-3.3-70b-versatile` (or `local · <model>`) when a
+  model is answering, and `scripted · model not loaded` when nothing is. Each
+  reply's own line carries the provider too, so a screenshot cannot claim model
+  output it did not get.
+- The scripted replies are the fallback for when the provider is unreachable, and
+  they are labelled as scripted wherever they appear.
+
+Keys are read from the environment and never written into the project.
+
 ## Choosing the model
 
 `python3 start.py --model 4b` (default, 2.5 GB) or `--model lite` (0.6B, 640 MB). One command either way: setup fetches only what is missing, keeps what is already there, and remembers the choice in `.model`. Before starting, the app compares the model's size against the free memory on the machine and, if it plainly cannot fit, stops and prints the other command.
