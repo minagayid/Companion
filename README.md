@@ -1,5 +1,14 @@
 # Companion
 
+**What is verified, and where.** The page and the conversation path are verified:
+three real turns streamed through `/chat/stream` from `qwen/qwen3.8-27b` on Groq at
+128-341 tok/s, with the provider printed in the header and on every reply (commit
+`d56f8de`), and the layout checked at 1440x900 and 430x880 in Chrome. The **local
+llama.cpp path is not verified on this machine**: it has 1.9 GB of memory and no
+llama.cpp runtime, so neither Qwen3-4B (about 3 GB) nor the 0.6B lite build was
+run here. The 38-second fresh-clone figure below was measured on an earlier
+machine, not this one, and the local path is still the default.
+
 A fresh clone is talking in under a minute: on a fast connection the installer fetched the model, three voices and the speech model in 38 seconds, and the app answered its first message straight after. Measured from an empty directory on Python 3.10, not estimated.
 
 A free, local, single-player companion you actually talk to: one fictional adult character who answers by text or voice, remembers what you tell them with your consent, knows what time it is where you are, and picks the thread back up the next time you open it. Everything runs on your own computer. No account, no API key, no subscription, nothing sent anywhere.
