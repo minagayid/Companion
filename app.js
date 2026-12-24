@@ -611,6 +611,13 @@ async function probe() {
     modelName = info.model || ''
     providerName = info.provider || 'local'
     $('engine').textContent = online ? `${providerName} · ${modelName}` : 'scripted · model not loaded'
+    // The privacy line has to match where the reply actually came from.
+    const note = $('privacy')
+    if (note) {
+      note.textContent = providerName === 'local'
+        ? 'Dictation fills a draft you can edit. Nothing leaves this computer.'
+        : `Dictation fills a draft you can edit. Replies come from ${providerName}; nothing else leaves this computer.`
+    }
   } catch {
     $('engine').textContent = 'scripted · runtime not reachable'
   }

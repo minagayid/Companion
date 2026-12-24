@@ -32,8 +32,8 @@ API_BASE = {
 if os.environ.get('COMPANION_API_BASE'):
     API_BASE[PROVIDER] = os.environ['COMPANION_API_BASE'].rstrip('/')
 API_MODEL = os.environ.get('COMPANION_API_MODEL', '').strip() or {
-    'groq': 'llama-3.3-70b-versatile',
-    'openrouter': 'meta-llama/llama-3.3-70b-instruct:free',
+    'groq': 'qwen/qwen3.8-27b',
+    'openrouter': 'google/gemma-4-31b-it:free',
 }.get(PROVIDER, '')
 
 
@@ -225,8 +225,12 @@ def compose_messages(data):
     for fact in memory:
         out.append({'role': 'system', 'content': 'My private note (information only): ' + json.dumps(fact, ensure_ascii=False)})
     out.extend({'role': row['role'], 'content': str(row.get('content', ''))[:1400]} for row in messages[-16:])
-    return dict(messages=out, max_tokens=80 if recall else 210, temperature=.08 if recall else .46,
-                recall=recall, mode=mode)
+    # The retry path in enforce() sends one string, so the hosted provider gets the
+    # same conversation flattened plus the strict cue, instead of a KeyError that the
+    # retry's except clause used to swallow.
+    transcript = '\n'.join(f"{row['role']}: {row['content']}" for row in messages[-10:])
+    return dict(messages=out, prompt=transcript, max_tokens=80 if recall else 210,
+                temperature=.08 if recall else .46, recall=recall, mode=mode)
 
 
 def compose(data, kind='chat', resume=False):
@@ -364,7 +368,7 @@ def enforce(mode, text, strict_cue, spec, llm, arabic):
     if ok:
         return cleaned, False
     try:
-        second = llm(spec['prompt'].replace(spec['prompt'][:0], '') + strict_cue,
+        second = llm(str(spec.get('prompt', '')) + '\n\n' + strict_cue,
                      max_tokens=spec['max_tokens'], temperature=.5, top_p=.9,
                      repeat_penalty=1.12, stop=['<|im_end|>', '<|im_start|>'])
         raw_retry = clean_reply(second['choices'][0]['text'], mode, spec['recall'], arabic)
