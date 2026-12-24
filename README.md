@@ -7,15 +7,46 @@ three real turns streamed through `/chat/stream` from `qwen/qwen3.8-27b` on Groq
 llama.cpp path is not verified on this machine**: it has 1.9 GB of memory and no
 llama.cpp runtime, so neither Qwen3-4B (about 3 GB) nor the 0.6B lite build was
 run here. The 38-second fresh-clone figure below was measured on an earlier
-machine, not this one, and the local path is still the default.
+machine, not this one. The local path is opt-in with `--local`; the default is the
+verified hosted path.
 
 A fresh clone is talking in under a minute: on a fast connection the installer fetched the model, three voices and the speech model in 38 seconds, and the app answered its first message straight after. Measured from an empty directory on Python 3.10, not estimated.
 
-A free, local, single-player companion you actually talk to: one fictional adult character who answers by text or voice, remembers what you tell them with your consent, knows what time it is where you are, and picks the thread back up the next time you open it. Everything runs on your own computer. No account, no API key, no subscription, nothing sent anywhere.
+A free, single-player companion you actually talk to: one fictional adult character who answers by text or voice, remembers what you tell them with your consent, knows what time it is where you are, and picks the thread back up the next time you open it.
+
+By default the reply comes from a free hosted model: that needs a free key, and your
+messages go to that provider and nowhere else. With `--local` everything runs on
+your own computer instead - no account, no key, no network - which is what the
+local model numbers below were measured on. The app always says which one answered.
 
 It is an experimental game. Generated replies can be inaccurate or inappropriate. Do not rely on it in a crisis or for professional guidance.
 
 ## Run it
+
+**The default path needs no GPU and no 3 GB download.** It answers from a free
+hosted model, so a laptop with 2 GB of memory gets a real conversation:
+
+```
+git clone https://github.com/minagayid/Companion.git
+cd Companion
+python3 start.py
+```
+
+The first run asks for a free API key once (https://console.groq.com/keys - free,
+no card), saves it to `.companion-key` (git-ignored, chmod 600), and starts the app.
+After that it never asks again. The header shows which model answered
+(`groq · qwen/qwen3.8-27b`), and each reply carries its own provider and speed.
+
+**To run everything on your own machine instead**, with no key and no network:
+
+```
+python3 start.py --local
+```
+
+That is the llama.cpp path: it needs about 4 GB of free memory, downloads Qwen3 on
+first start, and is the path this repository's local numbers were measured on. It
+is opt-in because a default that needs a runtime and 4 GB is a broken first minute
+on the laptop that does not have them.
 
 **What you need before you start**
 

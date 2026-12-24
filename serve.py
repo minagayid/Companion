@@ -21,8 +21,22 @@ lock = Lock()
 # groq / openrouter : a free hosted endpoint, OpenAI-compatible, streaming
 # The provider is reported to the page on /ready and on every reply, so a
 # screenshot can never claim model output it did not get.
-PROVIDER = (os.environ.get('COMPANION_PROVIDER') or 'local').strip().lower()
-API_KEY = os.environ.get('COMPANION_API_KEY', '').strip()
+KEY_FILE = ROOT / '.companion-key'
+
+
+def _stored_key() -> str:
+    """A key the player saved with start.py, or nothing."""
+    try:
+        return KEY_FILE.read_text(encoding='utf-8').strip()
+    except OSError:
+        return ''
+
+
+API_KEY = os.environ.get('COMPANION_API_KEY', '').strip() or _stored_key()
+# The default is the path that works on a machine with no GPU and no 4 GB to
+# spare: a free hosted endpoint. The local model is opt-in with --local, because
+# a default that needs a runtime the machine may not have is a broken first minute.
+PROVIDER = (os.environ.get('COMPANION_PROVIDER') or ('groq' if API_KEY else 'local')).strip().lower()
 API_BASE = {
     'groq': 'https://api.groq.com/openai/v1',
     'openrouter': 'https://openrouter.ai/api/v1',

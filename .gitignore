@@ -5,3 +5,4 @@ voices/
 *.part
 __pycache__/
 *.log
+.companion-key
