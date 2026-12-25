@@ -611,7 +611,10 @@ class Studio(BaseHTTPRequestHandler):
                                    provider=PROVIDER if hosted_ready or PROVIDER == 'local' else 'none',
                                    model=(API_MODEL if hosted_ready else model.stem),
                                    voices=list(sorted(voices)) if has('piper') else [],
-                                   mic=(whisper / 'model.bin').exists() and bool(has('faster_whisper'))))
+                                   # The mic is usable with either ear: a local whisper model, or the
+                                   # hosted endpoint the /listen route already transcribes through.
+                                   mic=((whisper / 'model.bin').exists() and bool(has('faster_whisper')))
+                                       or hosted_ready))
         path = 'index.html' if self.path == '/' else self.path[1:]
         allowed = ('index.html', 'ui.css', 'avatar.js', 'portrait.js', 'app.js', 'sound.js', 'mpfb.glb')
         if path not in allowed and not re.fullmatch(r'vendor/[A-Za-z.]+\.js', path) \
