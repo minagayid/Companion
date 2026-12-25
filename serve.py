@@ -548,6 +548,37 @@ def speak(d):
 
 
 @lru_cache(1)
+def hear(raw: bytes, lang: str) -> dict:
+    """Speech to text: the hosted provider when one is configured, else locally.
+
+    The free hosted path answers with Whisper on the provider's side, so voice input
+    needs no model download and no local runtime. Local faster-whisper is used when
+    the app is running entirely on this machine.
+    """
+    started = time.monotonic()
+    if PROVIDER in API_BASE and API_KEY:
+        boundary = '----companion' + str(int(time.time() * 1000))
+        parts = []
+        for name, value in (('model', os.environ.get('COMPANION_STT_MODEL') or 'whisper-large-v3-turbo'),
+                            ('language', lang), ('response_format', 'json')):
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="speech.webm"\r\n'
+                     f'Content-Type: application/octet-stream\r\n\r\n'.encode() + raw + b'\r\n')
+        parts.append(f'--{boundary}--\r\n'.encode())
+        body = b''.join(parts)
+        request = urllib.request.Request(
+            API_BASE[PROVIDER] + '/audio/transcriptions', data=body,
+            headers={'Authorization': 'Bearer ' + API_KEY,
+                     'Content-Type': f'multipart/form-data; boundary={boundary}',
+                     'User-Agent': 'companion-local/0.1'})
+        payload = json.loads(urllib.request.urlopen(request, timeout=90).read())
+        return dict(text=str(payload.get('text', '')).strip(), engine='groq whisper-large-v3-turbo',
+                    ms=int((time.monotonic() - started) * 1000))
+    segments, _ = ears().transcribe(io.BytesIO(raw), language=lang, beam_size=2)
+    return dict(text=' '.join(seg.text for seg in segments).strip(), engine='local faster-whisper tiny',
+                ms=int((time.monotonic() - started) * 1000))
+
+
 def ears():
     from faster_whisper import WhisperModel
     return WhisperModel(str(whisper), device='cpu', compute_type='int8', cpu_threads=3, local_files_only=True)
@@ -604,8 +635,7 @@ class Studio(BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
             if audio:
                 with lock:
-                    segments, _ = ears().transcribe(io.BytesIO(raw), language=self.path[-2:], beam_size=2)
-                return self.reply(dict(text=' '.join(s.text for s in segments).strip()))
+                    return self.reply(hear(raw, self.path[-2:]))
             data = json.loads(raw)
             if self.path == '/chat':
                 with lock:

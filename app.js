@@ -360,6 +360,11 @@ async function regenerate() {
 
 $('msg').addEventListener('input', () => { session.lastInput = Date.now(); armIdle() })
 document.querySelector('form.composer').onsubmit = e => { e.preventDefault(); send(v('msg')) }
+
+/* Hands-free: a spoken turn is sent the moment it is heard, and the answer is read
+   back. Turning it on also turns on reading aloud, because that is the point. */
+window.sayTurn = text => { if (String(text || '').trim()) send(String(text)) }
+$('hands').onchange = () => { if ($('hands').checked) $('read').checked = true }
 $('msg').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(v('msg')) }
 })

@@ -50,7 +50,7 @@ function speak(text) {
           method: 'POST',
           body: JSON.stringify({ voice, tone: v('tone'), mood: v('mood'), text })
         })
-        if (!response.ok) throw Error()
+        if (!response.ok) throw Error('no local voice')
         const wave = await audio.decodeAudioData(await response.arrayBuffer())
         if (ticket !== serial) return finish()
         source = audio.createBufferSource()
@@ -74,7 +74,23 @@ function speak(text) {
         }
         source.onended = () => { if (ticket === serial) { source = null; window.mouth = () => [0, 0, 0] } finish() }
         source.start()
-      } catch { finish() }
+      } catch {
+        // No local voice (Piper not installed, or the app is on the hosted path):
+        // speak with the browser's own voice and say so, instead of going silent.
+        if ('speechSynthesis' in window && ticket === serial) {
+          const utter = new SpeechSynthesisUtterance(text)
+          utter.lang = v('lang') || 'en-US'
+          utter.rate = { Deep: .92, Bright: 1.06 }[v('tone')] || 1
+          utter.onend = finish
+          utter.onerror = finish
+          speechSynthesis.cancel()
+          speechSynthesis.speak(utter)
+          const status = document.getElementById('status')
+          if (status) status.textContent = 'Spoken by the browser voice (no local voice installed).'
+        } else {
+          finish()
+        }
+      }
     })()
   })
 }
@@ -134,17 +150,27 @@ $('mic').onclick = async () => {
       $('mic').classList.remove('rec')
       $('mic').setAttribute('aria-pressed', 'false')
       if (id !== recordId) return
-      $('status').textContent = 'Transcribing on this computer…'
+      $('status').textContent = 'Listening…'
       try {
+        const started = performance.now()
         const response = await fetch('/listen/' + v('lang').slice(0, 2), { method: 'POST', body: new Blob(chunks) })
         if (!response.ok) throw Error()
-        const draft = await response.json()
-        if (id === recordId) {
-          $('msg').value = draft.text.slice(0, 1400)
-          $('status').textContent = 'Review your draft before sending.'
+        const heard = await response.json()
+        if (id !== recordId) return
+        const round = Math.round(performance.now() - started)
+        const heardBy = `heard by ${heard.engine || 'speech to text'} in ${heard.ms || round} ms`
+        if (!heard.text) { $('status').textContent = 'Nothing was heard. Try again.'; return }
+        // Hands-free is a spoken turn: what you said is sent, and the answer is read
+        // back. Otherwise the transcript is a draft you edit, as before.
+        if ($('hands') && $('hands').checked) {
+          $('status').textContent = heardBy + ' · sent'
+          window.sayTurn(heard.text)
+        } else {
+          $('msg').value = heard.text.slice(0, 1400)
+          $('status').textContent = heardBy + ' · review your draft before sending.'
           $('msg').focus()
         }
-      } catch { if (id === recordId) $('status').textContent = 'Local transcription failed.' }
+      } catch { if (id === recordId) $('status').textContent = 'Transcription failed.' }
     }
     r.start()
     $('mic').classList.add('rec')
