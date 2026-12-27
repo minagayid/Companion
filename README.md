@@ -1,5 +1,9 @@
 # Companion
 
+![Companion chat view with a scripted greeting, voice controls and chat modes](docs/previews/overview.jpg)
+
+*Local interface in scripted fallback mode. No message was sent to a model provider.*
+
 ## Choose where your messages go
 
 ```mermaid
