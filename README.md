@@ -1,5 +1,17 @@
 # Companion
 
+## Choose where your messages go
+
+```mermaid
+flowchart LR
+    A["Chat window"] --> B["Choose provider"] --> C["Local model"]
+    B --> D["Hosted model"]
+    style A fill:#16324f,stroke:#16324f,color:#fff
+    style C fill:#d1fae5,stroke:#0f766e,color:#134e4a
+```
+
+For a local session, use `python3 start.py --local` after setup. Check the provider shown in the header before sending a fictional greeting. The default hosted mode sends messages to an external service.
+
 **What is verified, and where.** The page and the conversation path are verified:
 three real turns streamed through `/chat/stream` from `qwen/qwen3.8-27b` on Groq at
 128-341 tok/s, with the provider printed in the header and on every reply (commit
