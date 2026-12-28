@@ -14,7 +14,12 @@ flowchart LR
     style C fill:#d1fae5,stroke:#0f766e,color:#134e4a
 ```
 
-For a local session, use `python3 start.py --local` after setup. Check the provider shown in the header before sending a fictional greeting. The default hosted mode sends messages to an external service.
+For a local session, explicitly select the local provider and setup path together
+(on POSIX: `COMPANION_PROVIDER=local python3 start.py --local`). The `--local`
+flag alone does not override a previously stored key or a provider environment
+setting in the server. Check the provider shown in the header before sending
+a fictional greeting; do not send private material unless the local-only path
+has been confirmed. The hosted mode sends messages to an external service.
 
 **What is verified, and where.** The page and the conversation path are verified:
 three real turns streamed through `/chat/stream` from `qwen/qwen3.8-27b` on Groq at
@@ -23,24 +28,29 @@ three real turns streamed through `/chat/stream` from `qwen/qwen3.8-27b` on Groq
 llama.cpp path is not verified on this machine**: it has 1.9 GB of memory and no
 llama.cpp runtime, so neither Qwen3-4B (about 3 GB) nor the 0.6B lite build was
 run here. The 38-second fresh-clone figure below was measured on an earlier
-machine, not this one. The local path is opt-in with `--local`; the default is the
-verified hosted path.
+machine, not this one. The intended local path is opt-in with an explicit
+local provider and `--local`; the hosted path was the one verified here.
 
-A fresh clone is talking in under a minute: on a fast connection the installer fetched the model, three voices and the speech model in 38 seconds, and the app answered its first message straight after. Measured from an empty directory on Python 3.10, not estimated.
+On an earlier machine, the local installer fetched the model, three voices and
+the speech model in 38 seconds on a fast connection, and answered its first
+message straight after. This historical Python 3.10 measurement is not a
+startup-time guarantee on another machine.
 
 A free, single-player companion you actually talk to: one fictional adult character who answers by text or voice, remembers what you tell them with your consent, knows what time it is where you are, and picks the thread back up the next time you open it.
 
-By default the reply comes from a free hosted model: that needs a free key, and your
-messages go to that provider and nowhere else. With `--local` everything runs on
-your own computer instead - no account, no key, no network - which is what the
-local model numbers below were measured on. The app always says which one answered.
+The default launcher prefers hosted chat when a key is available and otherwise
+starts local setup. Hosted requests send dialogue/context and, when used,
+microphone clips to the selected provider; the provider's own data terms apply.
+Explicitly selecting the local provider after model setup is intended to run
+chat and audio on your computer without a hosted key. That path was measured
+historically, not on the current machine. Verify the displayed provider.
 
 It is an experimental game. Generated replies can be inaccurate or inappropriate. Do not rely on it in a crisis or for professional guidance.
 
 ## Run it
 
-**The default path needs no GPU and no 3 GB download.** It answers from a free
-hosted model, so a laptop with 2 GB of memory gets a real conversation:
+**The hosted path needs no local chat-model download or GPU.** With a valid
+key and provider availability, it is intended for computers with less memory:
 
 ```
 git clone https://github.com/minagayid/Companion.git
@@ -48,16 +58,24 @@ cd Companion
 python3 start.py
 ```
 
-The first run asks for a free API key once (https://console.groq.com/keys - free,
-no card), saves it to `.companion-key` (git-ignored, chmod 600), and starts the app.
-After that it never asks again. The header shows which model answered
-(`groq · qwen/qwen3.8-27b`), and each reply carries its own provider and speed.
+The launcher reads COMPANION_API_KEY or a stored key; if neither is present,
+an interactive run asks for a key. A supplied key is saved to
+`.companion-key` (git-ignored, chmod 600 where supported). Leaving it blank
+starts local setup. The header shows which model answered
+(`groq · qwen/qwen3.8-27b` by default), and each reply carries its own provider
+and speed. Hosted availability and free quota are not guaranteed.
 
-**To run everything on your own machine instead**, with no key and no network:
+**For the intended local-only path**, explicitly select the local provider.
+Initial setup downloads assets; later runs can use the installed files.
+This POSIX example avoids selecting a hosted provider through a saved key:
 
 ```
-python3 start.py --local
+COMPANION_PROVIDER=local python3 start.py --local
 ```
+
+In Windows PowerShell, set `$env:COMPANION_PROVIDER = "local"` before
+`py -3.12 start.py --local`. Confirm the provider in the header before sending
+anything private. The command is documented from source, not freshly exercised.
 
 That is the llama.cpp path: it needs about 4 GB of free memory, downloads Qwen3 on
 first start, and is the path this repository's local numbers were measured on. It
@@ -68,9 +86,9 @@ on the laptop that does not have them.
 
 - 64-bit Python 3.10 or newer (3.12 recommended), with `venv`. On Debian or Ubuntu that is `sudo apt install python3-venv`.
 - A current browser with WebGL 2 (any recent Chrome, Firefox, Safari or Edge).
-- Disk: about 3.3 GB for the default model, or about 1.2 GB with `--model lite`.
-- Memory: 4 GB free or more for the default, 2 GB for `lite`. Cores help a lot; one core works but answers slowly.
-- Nothing else. No GPU is required. First start needs internet to download the models; later starts work offline.
+- Local model disk: about 3.3 GB for 4B, or about 1.2 GB with `--model lite`.
+- Local model memory: 4 GB free or more for 4B, 2 GB for `lite`. Cores help a lot; one core works but answers slowly.
+- No GPU is required for the documented CPU path. First local setup needs internet to download models; later local runs can use installed assets. Hosted runs instead need network and a provider key.
 
 **One command**
 
@@ -80,32 +98,32 @@ cd Companion
 python3 start.py
 ```
 
-That installs the Python dependencies into `.venv`, downloads the model and voices, checks that this computer can hold the model, starts the server and opens http://127.0.0.1:8765. Keep the terminal open; Ctrl+C stops it.
+That starts the hosted path if a key is found or supplied; otherwise it runs local setup, which can install dependencies, download the model and voices, and check memory. The server opens http://127.0.0.1:8765. Keep the terminal open; Ctrl+C stops it.
 
-On a computer with less than 4 GB free, or fewer than four cores:
+For the intended local Lite model, on a computer with less than 4 GB free or fewer than four cores (POSIX):
 
 ```
-python3 start.py --model lite
+COMPANION_PROVIDER=local python3 start.py --local --model lite
 ```
 
 Windows: use `py -3.12 start.py` instead of `python3 start.py`, or double-click `Companion.bat`.
 
 **What it should look like when it works**
 
-The page opens on the conversation: the character lit on the left, their first line set in serif on the right. The line at the top right reads `local · Qwen3-4B-Q4_K_M` once the model is loaded. The room's light follows your clock (sodium at night, cooler at dawn). Type something and the reply arrives word by word, with a small line under it giving tokens, tokens per second and seconds.
+The page opens on the conversation: the character lit on the left, their first line set in serif on the right. The line at the top right identifies the active provider and model, for example `local · Qwen3-4B-Q4_K_M` on the local 4B path or `groq · qwen/qwen3.8-27b` on the hosted default. The room's light follows your clock (sodium at night, cooler at dawn). Type something and the reply arrives word by word, with a small line under it giving tokens, tokens per second and seconds.
 
 ## If it does not work
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| `needs about 3.4 GB of free memory and this computer reports 1.8 GB` | The default model cannot fit. The app stops instead of being killed. | `python3 start.py --model lite` |
+| `needs about 3.4 GB of free memory and this computer reports 1.8 GB` | The local 4B model cannot fit. The app stops instead of being killed. | Select the local Lite path above. |
 | Top right says `SCRIPTED · MODEL NOT LOADED` and replies are labelled scripted | The model file is missing or did not load. The interface still works. | Re-run `python3 start.py` and watch the terminal for the reason, then `python3 setup.py --model lite` if the download failed |
 | `ModuleNotFoundError: No module named 'piper'` or a voice error in the terminal | The voice packages did not install. | `python3 setup.py` again, inside the project folder, with the same Python |
 | The Voice tab has no voices, or "Hear sample" does nothing | Voice files are missing, or the browser blocked audio before you clicked. | Re-run setup, then click Hear sample once (browsers require a click before sound) |
 | The mic button says the microphone is unavailable | The browser has not been given permission, or you opened the page as a file. | Open http://127.0.0.1:8765 (not `index.html`), allow the microphone when asked, and check the site is not blocked in browser settings |
 | `OSError: [Errno 98] Address already in use` | Another copy is already running on port 8765. | Close the other terminal, or `pkill -f serve.py` |
 | The 3D view is missing | `mpfb.glb` is not next to `index.html`. The drawn portrait is the fallback. | Re-clone, or copy `mpfb.glb` into the folder |
-| Answers take a very long time | The model is bigger than the computer, or one core. | Use `--model lite`, or measure it: `python bench.py` |
+| Answers take a very long time | Local inference may be limited by model size or CPU. | Select the local Lite path above, or measure the running model with `python bench.py`. |
 | Arabic speech sounds wrong | The Arabic voice is slower by nature and the tone presets stretch it further. | Try tone Natural, or the English voice for English replies |
 
 ## What it does
@@ -120,33 +138,37 @@ The page opens on the conversation: the character lit on the left, their first l
 
 ## Where the reply comes from
 
-By default everything runs here: `start.py` downloads Qwen3 and llama.cpp answers.
-If this computer cannot hold the model, the app can use a free hosted endpoint
-instead, and it says which one answered.
+The launcher prefers a hosted provider when a key is available; otherwise
+it runs local model setup. The server resolves the provider using
+COMPANION_PROVIDER first, then the presence of a key. The `--local` launcher
+flag alone does not force the server provider. Explicitly set it to local and
+verify the header for a local-only session.
 
 ```bash
 COMPANION_PROVIDER=groq COMPANION_API_KEY=... python3 start.py
 # or: COMPANION_PROVIDER=openrouter COMPANION_API_KEY=...
 ```
 
-- `local` (default) - llama.cpp in this process, no key, no network.
+- `local` - llama.cpp in this process, intended to use installed local assets without a hosted key or provider request.
 - `groq`, `openrouter` - any OpenAI-compatible endpoint. `COMPANION_API_MODEL`
   picks the model; `COMPANION_API_BASE` points the provider at another endpoint,
   which is how the path is tested without spending quota.
-- The header reads `groq · llama-3.3-70b-versatile` (or `local · <model>`) when a
+- The header reads `groq · qwen/qwen3.8-27b` (or `local · <model>`) when a
   model is answering, and `scripted · model not loaded` when nothing is. Each
   reply's own line carries the provider too, so a screenshot cannot claim model
   output it did not get.
 - The scripted replies are the fallback for when the provider is unreachable, and
   they are labelled as scripted wherever they appear.
 
-Keys are read from the environment and never written into the project.
+Keys can be read from the environment or stored in the git-ignored
+`.companion-key` file by the launcher. Delete that file when no longer needed;
+never commit or share it.
 
 ## Choosing the model
 
-`python3 start.py --model 4b` (default, 2.5 GB) or `--model lite` (0.6B, 640 MB). One command either way: setup fetches only what is missing, keeps what is already there, and remembers the choice in `.model`. Before starting, the app compares the model's size against the free memory on the machine and, if it plainly cannot fit, stops and prints the other command.
+For local model selection, use `COMPANION_PROVIDER=local python3 start.py --local --model 4b` (local model default, 2.5 GB) or replace `4b` with `lite` (0.6B, 640 MB). One command either way: setup fetches only what is missing, keeps what is already there, and remembers the choice in `.model`. Before starting, the app compares the model's size against the free memory on the machine and, if it plainly cannot fit, stops and prints the other command.
 
-What it costs, measured rather than guessed: on a single CPU core with `lite`, the first word of a reply appears in about a second once the model is loaded, and a short reply finishes in three to four seconds at 7 to 8 tokens per second. The default 4B needs roughly 3 GB of free memory plus several cores to feel like a conversation; it did not fit on the 2 GB, one-core machine used for those numbers, so it is unmeasured there. **With under 4 GB free or fewer than four cores, start with `--model lite`.** `python bench.py` measures your own machine once the app is running.
+What it costs, measured rather than guessed: on a single CPU core with `lite`, the first word of a reply appears in about a second once the model is loaded, and a short reply finishes in three to four seconds at 7 to 8 tokens per second. The default 4B needs roughly 3 GB of free memory plus several cores to feel like a conversation; it did not fit on the 2 GB, one-core machine used for those numbers, so it is unmeasured there. **With under 4 GB free or fewer than four cores, select the local Lite path explicitly if using local inference.** `python bench.py` measures your own machine once the app is running.
 
 ## The character on screen
 
@@ -156,7 +178,15 @@ The full-body 3D rig is included: `mpfb.glb`, the CC0 MPFB base with facial anim
 
 ## How it works
 
-The Python server passes recent dialogue, player-approved notes, open threads, the local time and the time since your last message to Qwen3-4B through llama.cpp. Lite uses Qwen3-0.6B. A token budget bounds recall in long conversations. Faster Whisper tiny handles microphone clips, Piper generates WAV audio, Three.js renders the rig, and every asset is served locally. Replies stream over server-sent events from the same process. Chat and audio are handled in memory; there is no transcript database, telemetry or remote inference. Never expose the server as a public endpoint; there is no multi-user authentication.
+In local mode, the Python server passes recent dialogue, player-approved notes,
+open threads, local time and elapsed time to Qwen3 through llama.cpp (4B or Lite
+0.6B); Faster Whisper tiny transcribes microphone clips. Hosted mode sends
+conversation/context and speech transcription requests to the configured
+provider instead. Piper generates WAV audio locally when installed. Three.js
+renders the rig. Replies stream over server-sent events. The browser retains
+the transcript; the server handles chat/audio in memory. Do not assume hosted
+provider retention or confidentiality from this repository. Never expose the
+server as a public endpoint; there is no multi-user authentication.
 
 Notes are read two ways: a set of plain patterns over your own words, which always runs, and one short model call every couple of turns when the model is loaded. Both only ever propose; the player keeps or dismisses.
 
