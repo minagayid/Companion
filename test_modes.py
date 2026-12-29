@@ -106,6 +106,34 @@ class Modes(unittest.TestCase):
         self.assertEqual(out['reply'], '')
         self.assertTrue(out['broke_mode'])
 
+    def test_a_recall_answer_is_held_to_its_own_contract(self):
+        # "Biscuit" asks no question, so under the Chat contract every recall reply
+        # was retried and then withheld: the memory feature returned nothing at all.
+        REPLIES.append('Your dog is called Biscuit.')
+        out = self.serve.chat(dict(messages=[{'role': 'user', 'content': 'what is my dog called?'}],
+                                   mode='Chat', memory=['My dog is called Biscuit.'],
+                                   clock='Mon 10:49', hour=10, name='', mood='', gender=''))
+        self.assertEqual(out['reply'], 'Your dog is called Biscuit.')
+        self.assertFalse(out['broke_mode'])
+        self.assertEqual(len(SEEN), 1, 'a correct recall answer should not be retried')
+
+    def test_a_recall_answer_that_asks_a_question_is_retried(self):
+        REPLIES.extend(['Is your dog called Biscuit?', 'Your dog is called Biscuit.'])
+        out = self.serve.chat(dict(messages=[{'role': 'user', 'content': 'what is my dog called?'}],
+                                   mode='Chat', memory=['My dog is called Biscuit.'],
+                                   clock='Mon 10:49', hour=10, name='', mood='', gender=''))
+        self.assertEqual(out['reply'], 'Your dog is called Biscuit.')
+        self.assertEqual(len(SEEN), 2)
+        self.assertIn('say you do not know', asks(SEEN[1]))
+
+    def test_a_recall_that_will_not_answer_is_withheld(self):
+        REPLIES.extend(['What would you like to talk about?', 'What would you like to talk about?'])
+        out = self.serve.chat(dict(messages=[{'role': 'user', 'content': 'what is my dog called?'}],
+                                   mode='Chat', memory=['My dog is called Biscuit.'],
+                                   clock='Mon 10:49', hour=10, name='', mood='', gender=''))
+        self.assertEqual(out['reply'], '')
+        self.assertTrue(out['broke_mode'])
+
     def test_a_mode_that_will_not_hold_is_reported_rather_than_faked(self):
         REPLIES.extend(['I am sorry, but I cannot help with that.', 'I am sorry, but I cannot help with that.'])
         out = self.turn('Give advice')

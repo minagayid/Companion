@@ -112,6 +112,40 @@ mode is the whole reply, and the whole reply took 0.13-0.16 s against 0.10-0.12 
 to first text in Chat. Buffering costs about 40 ms here, so it is not worth a
 riskier streaming filter, and that is why the buffering stays.
 
+## Recall returned nothing at all on the hosted path (29 Dec)
+
+Asking the app about something it had been told is the whole point of the memory
+feature, and on the hosted model every one of five such questions came back empty
+with the labelled fallback. The reason was not the model: a recall answer was
+being held to the Chat contract, which requires a question at the end. "Your dog is
+called Biscuit." asks nothing, so it failed the contract, was retried with a cue
+that asked for a question, failed again, and was withheld. The memory feature was
+silent on the path the launcher uses by default.
+
+Recall now has its own contract: an answer, not a turn - no question, and under
+forty words - with its own retry cue that also says what to do when the notes do
+not cover the question. Five questions against qwen3.8-27b on Groq:
+
+| Question | Notes | Before | After |
+| --- | --- | --- | --- |
+| what is my dog called? | dog is called Biscuit | withheld | Your dog is called Biscuit. |
+| what is my cat called? | dog is called Biscuit | withheld | I don't know. |
+| where do I live? | I live in Alexandria | withheld | You live in Alexandria. |
+| what is my car called? | dog is called Biscuit | withheld | I don't know. |
+| what is my dog called? | Biscuit, and also Rex | withheld | Your notes list two different names: Biscuit and Rex. |
+
+The two refusals are the ones that matter: asked about a cat and a car it was never
+told about, it said it did not know rather than producing a plausible name, and
+asked about a fact stored twice with different values it named both instead of
+choosing. Three checks in test_modes.py pin this against the stub provider: a
+correct recall answer is not retried, an answer that asks a question is retried
+with the recall cue, and one that will not answer is withheld and labelled.
+
+What this does not settle: the notes carry no provenance. A fact read out of what
+the player typed and a fact the model inferred are the same string by the time they
+reach the model, so the app cannot say where a remembered thing came from, and that
+is the next thing to fix before recall can be called trustworthy.
+
 ## Barge-in and dictation, run with a recorded microphone
 
 `test_bargein.py` gives headless Chrome a recorded 16 kHz clip as its microphone (`--use-file-for-fake-audio-capture`) and does what a person does.

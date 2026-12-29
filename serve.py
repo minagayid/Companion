@@ -152,6 +152,7 @@ def is_recall(question, memory):
 
 # Appended to the prompt only when a reply breaks its mode and gets one retry.
 STRICT = {
+    'Recall': '\nAnswer in one short sentence. Do not ask a question. If the notes do not say, say you do not know.',
     'Just listen': '\nReflect back one detail in a single sentence. Do not ask anything. Do not advise.',
     'Give advice': '\nGive one concrete step the player could take, in a sentence that starts with a verb.',
     'Chat': '\nEnd with one short question about what they just said.',
@@ -370,6 +371,15 @@ def contract(mode, text):
     """What each mode promises, checked on the finished reply."""
     if not text.strip():
         return False, 'empty'
+    if mode == 'Recall':
+        # A recall answer is an answer, not a turn. Held to the Chat contract it
+        # failed every time - "Biscuit" asks no question - so every recall reply
+        # was retried and then withheld, and the memory feature returned nothing.
+        if re.search(r'[?؟]', text):
+            return False, 'asked a question'
+        if len(text.split()) > 40:
+            return False, 'not an answer, an essay'
+        return True, ''
     if mode == 'Just listen':
         if re.search(r'[?؟]', text):
             return False, 'asked a question'
@@ -424,7 +434,8 @@ def chat(data):
     arabic = bool(re.search('[ء-ي]', str(data['messages'][-1]['content'])))
     last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1]) if m.get('role') == 'assistant'), '')
     reply = clean_reply(raw, spec['mode'], spec['recall'], arabic)
-    reply, broke = enforce(spec['mode'], reply, STRICT.get(spec['mode'], ''), spec, llm, arabic)
+    held = 'Recall' if spec['recall'] else spec['mode']
+    reply, broke = enforce(held, reply, STRICT.get(held, ''), spec, llm, arabic)
     return dict(reply=dedupe_opening(reply, last_said), broke_mode=broke)
 
 
@@ -736,8 +747,9 @@ class Studio(BaseHTTPRequestHandler):
                 return
             last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1])
                               if m.get('role') == 'assistant'), '')
-            kept, broke = enforce(spec['mode'], clean_reply(raw, spec['mode'], spec['recall'], arabic),
-                                  STRICT.get(spec['mode'], ''), spec, llm, arabic)
+            held = 'Recall' if spec['recall'] else spec['mode']
+            kept, broke = enforce(held, clean_reply(raw, held, spec['recall'], arabic),
+                                  STRICT.get(held, ''), spec, llm, arabic)
             final = dedupe_opening(kept, last_said)
             ms = max(1, int((time.monotonic() - started) * 1000))
             emit(dict(type='done', text=final, fallback='mode' if broke else None,
