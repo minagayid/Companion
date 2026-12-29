@@ -43,7 +43,8 @@ API_BASE = {
 }
 # Any OpenAI-compatible endpoint can stand in, which is how the provider path is
 # tested without spending quota: point COMPANION_API_BASE at a local stub.
-if os.environ.get('COMPANION_API_BASE'):
+# A hosted endpoint override must never change explicit local mode.
+if PROVIDER != 'local' and os.environ.get('COMPANION_API_BASE'):
     API_BASE[PROVIDER] = os.environ['COMPANION_API_BASE'].rstrip('/')
 API_MODEL = os.environ.get('COMPANION_API_MODEL', '').strip() or {
     'groq': 'qwen/qwen3.8-27b',

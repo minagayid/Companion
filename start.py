@@ -40,7 +40,8 @@ def hosted_key():
     return key
 
 
-local = '--local' in sys.argv[1:]
+local = ('--local' in sys.argv[1:] or
+         os.environ.get('COMPANION_PROVIDER', '').strip().lower() == 'local')
 key = '' if local else hosted_key()
 if not local and key:
     os.environ['COMPANION_PROVIDER'] = os.environ.get('COMPANION_PROVIDER', 'groq')
@@ -53,6 +54,8 @@ if not local:
     print('No key given, so running the local model. It needs about 4 GB of free memory\n'
           'and downloads the model on first start. --local does this on purpose.', flush=True)
 
+# The server must inherit the selected local path, even with a saved hosted key.
+os.environ['COMPANION_PROVIDER'] = 'local'
 model = models.choose([a for a in sys.argv[1:] if a != '--local'])
 exe = Path('.venv/Scripts/python.exe' if os.name == 'nt' else '.venv/bin/python')
 
