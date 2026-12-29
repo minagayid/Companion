@@ -281,3 +281,48 @@ The 0.6B model, on one core, answers in seconds but talks like a small model: it
 These checks confirm individual behaviours on a small sample. They do not measure overall model accuracy, sociability, latency, suitability for children, crisis response quality or general speech recognition accuracy. The listening filter can miss indirect advice. Note reading is deliberately shallow: it proposes, the player decides, and a wrong proposal costs one click. Openings are written from templates, so they are consistent rather than clever. The mouth follows audio energy and frequency changes, so lip closure may differ from real speech. Characters share a mesh. Some extreme body proportions or camera angles may reveal clothing intersections.
 
 Do not deploy the local server on a public network. A public source repository should include only tracked application files, the vendored renderer with notices, and the optional CC0 avatar. Exclude recordings, settings, browser data, models, caches and virtual environments.
+
+## Ten turns, one conversation, hosted model (29 Dec 2026)
+
+The three-turn read above is a first look. This is the same question asked of a
+longer conversation: ten turns in one Chat session against the hosted model
+(`qwen/qwen3.8-27b` on Groq, the default hosted path), driven through the real
+`chat()` in `serve.py`, with memory passed only on the two recall turns.
+
+The conversation: a night-shift nurse in Cairo, a sister's May wedding in
+Alexandria, a dentist put off for two years, a new manager, coriander in small
+amounts, a thought about switching to days, a dog at his mother's, then two
+questions that need something from eight turns earlier ("what is my sister
+called?", "what do I do for work?").
+
+Measured, turn by turn:
+
+- 10 of 10 replies held the shape their mode asked for. Nine were Chat turns and
+  were checked against Chat; turn 9 ("what is my sister called?") was composed as
+  Recall by `is_recall` and answered "Your sister is called Rana." with no
+  question, which is what Recall asks for. Judged flatly against the Chat shape it
+  would have read as one failure, so the harness number is 9/10 and the app's own
+  number is 10/10.
+- 0 repeated sentences across the ten turns, counting any sentence over 12
+  characters reused from an earlier reply.
+- Latency to a full reply: 144 ms fastest, 404 ms median, 633 ms slowest (Groq
+  queue time included; each turn carries the whole conversation so far).
+- Both recall questions were answered correctly from the fact passed in, not from
+  the transcript: "Your sister is called Rana." and "You work night shifts."
+
+What it found, and what changed because of it:
+
+Turn 2 answered with the model's own reasoning instead of a reply: "The user is a
+nurse on night shifts in Cairo. They mention their sister Rana's wedding in May..."
+That reply ended in a question, so the Chat contract passed it and it would have
+reached the screen. `contract()` now rejects third-person talk about the player
+("the user", "the player") in every mode, and the one retry a broken reply gets
+now carries the rule it broke: "Talk to the player directly. Never describe them
+as 'the user' or 'the player'." Two tests in `test_modes.py` cover it: a leak is
+retried and the retry carries the rule, and a leak that survives the retry is
+withheld rather than shown.
+
+Not established by this run: whether ten turns is where long conversations start
+to drift (it did not drift here), how the local model behaves over the same ten
+turns (this ran on the hosted path only), and anything about Arabic over a long
+conversation.

@@ -144,6 +144,25 @@ class Modes(unittest.TestCase):
         self.assertEqual(out['reply'], '')
         self.assertTrue(out['broke_mode'])
 
+    def test_a_reply_that_talks_about_the_player_is_retried(self):
+        # Turn 2 of a ten-turn hosted conversation came back as the model's own
+        # reasoning: "The user is a nurse on night shifts in Cairo." It ended in
+        # a question, so the old Chat contract passed it onto the screen.
+        REPLIES.extend(['The user is a nurse on night shifts in Cairo. How is your week going?',
+                        'Nights in Cairo sound like a rough rhythm. What part of the week hits hardest?'])
+        out = self.turn('Chat')
+        self.assertEqual(out['reply'], 'Nights in Cairo sound like a rough rhythm. What part of the week hits hardest?')
+        self.assertFalse(out['broke_mode'])
+        self.assertEqual(len(SEEN), 2)
+        self.assertIn('Never describe them as', str(SEEN[1]))
+
+    def test_a_reply_that_still_talks_about_the_player_is_withheld(self):
+        REPLIES.extend(['The player is tired tonight. What about you?',
+                        'The player is tired tonight. What about you?'])
+        out = self.turn('Chat')
+        self.assertEqual(out['reply'], '')
+        self.assertTrue(out['broke_mode'])
+
     def test_a_mode_that_will_not_hold_is_reported_rather_than_faked(self):
         REPLIES.extend(['I am sorry, but I cannot help with that.', 'I am sorry, but I cannot help with that.'])
         out = self.turn('Give advice')
