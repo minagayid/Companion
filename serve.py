@@ -242,9 +242,12 @@ def compose_messages(data):
     out.extend({'role': row['role'], 'content': str(row.get('content', ''))[:1400]} for row in messages[-16:])
     # The retry path in enforce() sends one string, so the hosted provider gets the
     # same conversation flattened plus the strict cue, instead of a KeyError that the
-    # retry's except clause used to swallow.
+    # retry's except clause used to swallow. The head goes with it: a retry that does
+    # not carry the rules and the mode cue is asked to hold a shape it was never told
+    # about, and Give advice and Chat fell back on the hosted path because of it.
     transcript = '\n'.join(f"{row['role']}: {row['content']}" for row in messages[-10:])
-    return dict(messages=out, prompt=transcript, max_tokens=80 if recall else 210,
+    retry = out[0]['content'] + '\nConversation so far:\n' + transcript
+    return dict(messages=out, prompt=retry, max_tokens=80 if recall else 210,
                 temperature=.08 if recall else .46, recall=recall, mode=mode)
 
 
@@ -308,8 +311,10 @@ def clean_reply(text, mode, recall, arabic):
         unwanted = r"\b(try|you should|you can|you could|you need to|consider|recommend|suggest|make sure|have you|why don.t you)\b|لازم|جرّب|جرب|أنصحك|ممكن تعمل"
         kept = ' '.join(p for p in parts if not re.search(r'[?؟]|' + unwanted, p, re.I))
         text = kept[:650]
-        if not text.strip():
-            text = 'أنا سامعك، خد وقتك.' if arabic else 'I’m listening. Take your time.'
+        # Nothing left after the filter is not a reply. Handing back a canned line
+        # here made a stripped answer look like the model's own words; returning
+        # nothing lets enforce() retry once with the strict cue and, if that fails
+        # too, say so in the app's labelled line instead of pretending.
     return text.strip()
 
 

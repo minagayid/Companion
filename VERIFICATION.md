@@ -51,6 +51,43 @@ Chat is now enforced the same way Just listen is: the finished reply is checked 
 
 So the state is: Just listen holds on the model's own output, Give advice and Chat fall back to their labelled scripted lines when the model will not hold the shape, and nothing in the interface claims otherwise.
 
+## The same three modes on the hosted model, measured (29 Dec)
+
+The paragraph above is a 0.6B result on the local path. The hosted path answers with
+`qwen/qwen3.8-27b` on Groq, and that is the path the launcher takes by default, so it
+was measured the same way: three conversations, two turns each, the same two lines
+about a colleague taking credit for the work, driven through the same `chat()` call
+the server uses. Every reply was checked with `contract()`.
+
+| Mode | Held its contract | Withheld (labelled) | Notes |
+| --- | ---: | ---: | --- |
+| Just listen | 6 / 6 | 0 | no question, no advice in any reply |
+| Give advice | 5 / 6 | 1 | one turn withheld after the retry; the app said so |
+| Chat | 6 / 6 | 0 | every reply ended with a question |
+
+Two defects were found while measuring, and both were in the code rather than the model.
+
+1. **The hosted retry did not carry the rules.** `enforce()` sends one more request
+   when a reply breaks its mode. On the local path that request is the whole prompt;
+   on the hosted path it was only a flattened transcript plus the strict cue, with no
+   rules, no mode cue and no situation. Give advice fell back on the first
+   conversation it was tried on because of it. The retry now carries the same system
+   head as the first request (`test_modes.py` asserts it, against a stub provider).
+2. **A Just listen reply filtered to nothing was replaced by a canned line.** When
+   every sentence in a reply was a question or advice, the filter returned
+   "I'm listening. Take your time." and the interface showed it as the model's words.
+   One of the six replies above was that line before the change. It now returns
+   nothing, which the retry path and the labelled fallback already handle.
+
+`python3 test_modes.py` runs five checks with no key and no model: the first request
+carries the rules and the mode cue, the retry carries both plus the strict cue, a
+stripped reply is retried rather than replaced, a reply that stays empty is withheld,
+and an unholdable mode is reported with `broke_mode` instead of faked.
+
+What this does not prove: eighteen turns on one topic is a small sample, and the
+local 4B path is still unmeasured on this machine, so the paragraph above still
+stands for that path.
+
 ## Barge-in and dictation, run with a recorded microphone
 
 `test_bargein.py` gives headless Chrome a recorded 16 kHz clip as its microphone (`--use-file-for-fake-audio-capture`) and does what a person does.

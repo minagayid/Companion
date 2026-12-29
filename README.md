@@ -21,7 +21,10 @@ setting in the server. Check the provider shown in the header before sending
 a fictional greeting; do not send private material unless the local-only path
 has been confirmed. The hosted mode sends messages to an external service.
 
-**What is verified, and where.** The page and the conversation path are verified:
+**What is verified, and where.** The three modes were measured on the hosted
+path on 29 Dec - Just listen 6/6, Give advice 5/6, Chat 6/6 over eighteen turns -
+in [VERIFICATION.md](VERIFICATION.md), together with two defects that measurement
+found and fixed. The page and the conversation path are verified:
 three real turns streamed through `/chat/stream` from `qwen/qwen3.8-27b` on Groq at
 128-341 tok/s, with the provider printed in the header and on every reply (commit
 `d56f8de`), and the layout checked at 1440x900 and 430x880 in Chrome. The **local
