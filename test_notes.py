@@ -82,8 +82,12 @@ class Replies(unittest.TestCase):
         out = clean_reply('That sounds heavy. You should try writing it down. Would you like to vent?', 'Just listen', False, False)
         self.assertEqual(out, 'That sounds heavy.')
 
-    def test_just_listen_never_returns_nothing(self):
-        self.assertTrue(clean_reply('You should try a walk. What do you think?', 'Just listen', False, False))
+    def test_just_listen_returns_nothing_rather_than_a_canned_line(self):
+        # The filter used to hand back "I'm listening. Take your time." here, which
+        # the interface showed as the model's own words. Nothing is the honest
+        # answer: enforce() retries with the strict cue and, if that fails too,
+        # the app says the mode was not held. test_modes.py covers that path.
+        self.assertEqual(clean_reply('You should try a walk. What do you think?', 'Just listen', False, False), '')
 
     def test_recall_keeps_one_sentence(self):
         out = clean_reply('Your dog is called Biscuit. You also mentioned a cat. Anything else?', 'Chat', True, False)
