@@ -1,0 +1,23 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    # The suite needs nothing but Python: every test imports serve.py, models.py or
+    # the stdlib. No model, no browser, no key.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run the suites that need no model and no browser
+        run: |
+          python test_notes.py
+          python test_modes.py
+          python test_models.py
+          python tests/test_provider_contract.py
