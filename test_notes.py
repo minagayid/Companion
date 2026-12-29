@@ -89,6 +89,23 @@ class Replies(unittest.TestCase):
         # the app says the mode was not held. test_modes.py covers that path.
         self.assertEqual(clean_reply('You should try a walk. What do you think?', 'Just listen', False, False), '')
 
+    def test_just_listen_drops_an_invitation_to_say_more(self):
+        # Both were measured on the hosted model on 29 Dec: the first is a question
+        # with the punctuation filed off, the second is the same offer in a sentence.
+        self.assertEqual(
+            clean_reply('That is a frustrating thing to have happen. Tell me more about what led up to that.',
+                        'Just listen', False, False),
+            'That is a frustrating thing to have happen.')
+        self.assertEqual(
+            clean_reply('That must have been hard to watch. I am here to listen if you want to talk.',
+                        'Just listen', False, False),
+            'That must have been hard to watch.')
+
+    def test_just_listen_keeps_a_reflection_that_mentions_listening(self):
+        # The filter must not eat the mode's own vocabulary when it is a reflection.
+        self.assertEqual(clean_reply('You are unsure how to approach him.', 'Just listen', False, False),
+                         'You are unsure how to approach him.')
+
     def test_recall_keeps_one_sentence(self):
         out = clean_reply('Your dog is called Biscuit. You also mentioned a cat. Anything else?', 'Chat', True, False)
         self.assertEqual(out, 'Your dog is called Biscuit.')

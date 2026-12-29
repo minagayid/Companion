@@ -310,6 +310,11 @@ def clean_reply(text, mode, recall, arabic):
         parts = re.split(r'(?<=[.!?؟。])\s+|\n+', text)
         unwanted = r"\b(try|you should|you can|you could|you need to|consider|recommend|suggest|make sure|have you|why don.t you)\b|لازم|جرّب|جرب|أنصحك|ممكن تعمل"
         kept = ' '.join(p for p in parts if not re.search(r'[?؟]|' + unwanted, p, re.I))
+        # "Tell me more about that." is a question with the punctuation filed off,
+        # and "I'm here to listen if you want to talk." is the same offer. Measured
+        # on 29 Dec, two of four replies in this mode ended with one of them, and
+        # the mode's whole promise is that it does not ask for anything.
+        kept = ' '.join(p for p in re.split(r'(?<=[.!?؟。])\s+|\n+', kept) if not INVITE.search(p))
         text = kept[:650]
         # Nothing left after the filter is not a reply. Handing back a canned line
         # here made a stripped answer look like the model's own words; returning
@@ -334,6 +339,11 @@ def dedupe_opening(text, previous):
             return trimmed[0].upper() + trimmed[1:]
     return text
 
+
+INVITE = re.compile(
+    r"\b(tell me (more|about)|say more|go on|keep going|what happened|how did (that|it) (feel|go)|"
+    r"do you want to (talk|tell|share)|would you like to (talk|tell|share)|i(?:'m| am) here (to listen|if)|"
+    r"i(?:'m| am) listening if|whenever you(?:'re| are) ready|take your time and)\b", re.I)
 
 ASSISTANT_SPEAK = [
     r"\s*(?:let me know if (?:there(?:'s| is) )?(?:anything|any) (?:else|other)[^.!?]*[.!?]?)",

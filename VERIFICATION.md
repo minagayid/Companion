@@ -88,6 +88,30 @@ What this does not prove: eighteen turns on one topic is a small sample, and the
 local 4B path is still unmeasured on this machine, so the paragraph above still
 stands for that path.
 
+## Just listen was asking questions with the punctuation filed off (29 Dec)
+
+The mode promises to listen without asking anything, and its filter removed
+sentences containing a question mark or an advice word. On the hosted model that
+was not enough: two of four replies ended with "Tell me more about what led up to
+that." or "I'm here to listen if you want to talk." - the same request, written as
+a statement.
+
+The filter now also drops sentences that invite the player to keep talking (tell me
+more, say more, go on, what happened, how did that feel, do you want to talk, I'm
+here to listen, whenever you're ready). Six replies after the change: none of them
+invited anything, none came back empty, none fell back to a labelled line.
+
+| Just listen, 6 replies | Before | After |
+| --- | ---: | ---: |
+| replies that asked for more | 2 of 4 | 0 of 6 |
+| replies withheld or empty | 0 | 0 |
+
+While measuring this the panel's own delay was checked too, because the mode
+buffers its reply instead of streaming it: time to the first visible text in this
+mode is the whole reply, and the whole reply took 0.13-0.16 s against 0.10-0.12 s
+to first text in Chat. Buffering costs about 40 ms here, so it is not worth a
+riskier streaming filter, and that is why the buffering stays.
+
 ## Barge-in and dictation, run with a recorded microphone
 
 `test_bargein.py` gives headless Chrome a recorded 16 kHz clip as its microphone (`--use-file-for-fake-audio-capture`) and does what a person does.
