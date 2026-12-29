@@ -106,6 +106,16 @@ class Modes(unittest.TestCase):
         self.assertEqual(out['reply'], '')
         self.assertTrue(out['broke_mode'])
 
+    def test_extraction_asks_for_the_language_the_player_is_writing(self):
+        # Measured on the hosted model: an English line came back as an Arabic note.
+        REPLIES.append('FACT: Player dislikes coriander.\nTHREAD: NONE')
+        out = self.serve.learned_notes({'messages': [{'role': 'user', 'content': 'I hate coriander'}]})
+        self.assertEqual(out['facts'], ['Player dislikes coriander.'])
+        self.assertIn('writing in English', asks(SEEN[-1]))
+        REPLIES.append('FACT: اللاعب يكره الكزبرة.\nTHREAD: NONE')
+        self.serve.learned_notes({'messages': [{'role': 'user', 'content': 'أنا بكره الكزبرة'}]})
+        self.assertIn('writing in Arabic', asks(SEEN[-1]))
+
     def test_a_recall_answer_is_held_to_its_own_contract(self):
         # "Biscuit" asks no question, so under the Chat contract every recall reply
         # was retried and then withheld: the memory feature returned nothing at all.

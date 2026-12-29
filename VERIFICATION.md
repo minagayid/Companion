@@ -174,6 +174,32 @@ its labels aligned.
 What this does not do: the date is when the note was taken, not when the thing
 happened, and the app still cannot say which conversation a fact came from.
 
+## The model's notes were dead on the hosted path (29 Dec)
+
+`notes()` called `brain()` unconditionally, which needs llama.cpp. On the hosted
+path - the one the launcher takes by default - that raised, the exception was
+swallowed, and every suggestion a player saw came from the pattern reader while the
+model's own notes were unreachable code. The hosted provider now does that job, and
+three defects showed up as soon as it did, measured on three real lines:
+
+| Line | Before | After |
+| --- | --- | --- |
+| "I've been avoiding the dentist for two years..." | same fact twice, reader and model | one fact, the player's words, plus a thread |
+| "I hate coriander, it tastes like soap." | an English line, an Arabic note, and a thread called NONE | one fact, English, no thread |
+| "my sister Rana is getting married in May..." | nothing (reader missed it) | the model's fact, labelled, plus the suit thread |
+
+The three faults were: the model was never told which language the player was
+writing in, so an English line came back as Arabic; `THREAD: NONE` became a thread
+called NONE, because the guard compared against lowercase `none` only; and a model
+note that restated the reader's note in other words was shown beside it, so one
+fact appeared twice. The note merge now keeps one fact per subject in the player's
+own words where the reader caught it, and a model note that adds a genuinely new
+subject still lands.
+
+`test_notes.py` and `test_modes.py` cover all three: a restatement is dropped, two
+different notes are both kept, `none` in any case is not a note, and the extraction
+prompt asks for English for an English line and Arabic for an Arabic one.
+
 ### Why the stub checks did not catch it
 
 They could not. `test_modes.py` drives `chat()` with a stub that answers whatever

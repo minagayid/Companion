@@ -439,6 +439,34 @@ def chat(data):
     return dict(reply=dedupe_opening(reply, last_said), broke_mode=broke)
 
 
+def learned_notes(data):
+    """The model's own notes, from whichever provider is configured.
+
+    This used to call brain() unconditionally, which needs llama.cpp: on the hosted
+    path - the one the launcher takes by default - that raised, the exception was
+    swallowed, and every suggestion a player saw came from the pattern reader while
+    the model's notes were dead code. The hosted provider now gets the same job.
+    """
+    messages = data.get('messages') or []
+    try:
+        if PROVIDER in API_BASE:
+            recent = '\n'.join(f"{row.get('role')}: {str(row.get('content', ''))[:600]}"
+                               for row in messages[-8:])
+            arabic = bool(re.search('[ء-ي]', str(messages[-1].get('content', '')) if messages else ''))
+            language = ('The player is writing in Arabic. Write the notes in Arabic.'
+                        if arabic else 'The player is writing in English. Write the notes in English.')
+            prompt = (RULES + '\n' + CUES['extract'] + '\n' + language +
+                      '\n\nRecent turns:\n' + recent + '\nReturn the lines now.')
+            return parse_notes(hosted([{'role': 'user', 'content': prompt}],
+                                      max_tokens=160, temperature=.1, stream=False))
+        spec = compose(data, kind='extract')
+        out = brain()(spec['prompt'], max_tokens=spec['max_tokens'], temperature=spec['temperature'],
+                      stop=['<|im_end|>', '<|im_start|>'])
+        return parse_notes(out['choices'][0]['text'])
+    except Exception:
+        return dict(facts=[], threads=[])
+
+
 def note_facts(guessed, learned, noted):
     """Facts and where each came from, in parallel lists.
 
@@ -447,9 +475,36 @@ def note_facts(guessed, learned, noted):
     "model" is the model's own summary of it. The date is when the note was taken,
     not when the thing happened, and the app labels it that way.
     """
+    def stem(word):
+        for suffix in ('ing', 'ed', 'es', 's'):
+            if len(word) > 5 and word.endswith(suffix):
+                return word[:-len(suffix)]
+        return word
+    words = lambda text: {stem(w) for w in re.findall(r"[\w']{4,}", text.casefold())}
     facts = [(fact, 'read') for fact in guessed]
     for fact in learned:
-        if not any(fact.lower()[:40] in f.lower() or f.lower()[:40] in fact.lower() for f, _ in facts):
+        fresh = words(fact)
+        repeated = False
+        for known, _ in facts:
+            if fact.lower()[:40] in known.lower() or known.lower()[:40] in fact.lower():
+                repeated = True
+                break
+            other = words(known)
+            if not fresh or not other or min(len(fresh), len(other)) < 3:
+                continue
+            overlap = len(fresh & other) / min(len(fresh), len(other))
+            # "Player has avoided the dentist for two years" and "I've been avoiding
+            # the dentist for two years" are one fact told twice; the reader's version
+            # is in the player's own words, so it is the one kept.
+            # One fact per thing, in the player's own words where the reader caught
+            # it. A model note that reuses the reader's subject is a restatement of
+            # it - "Player dislikes coriander, describing its taste as soapy" beside
+            # "I hate coriander, it tastes like soap" - and showing both is clutter,
+            # not memory. The reader's line is kept because it is the player's.
+            if overlap >= 0.5 or (fresh & other):
+                repeated = True
+                break
+        if not repeated:
             facts.append((fact, 'model'))
     kept = facts[:3]
     return ([fact for fact, _ in kept],
@@ -465,15 +520,16 @@ def parse_notes(raw):
         thread = re.match(r'(?i)^threads?\s*[:\-]\s*(.+)$', line)
         if fact:
             text = fact.group(1).strip().strip('"')
-            if 3 < len(text) < 220:
+            if 3 < len(text) < 220 and text.casefold() not in ('none', 'nothing', 'n/a'):
                 facts.append(text[:200])
         elif thread:
             body = thread.group(1)
             what, _, when = body.partition('|')
             what = what.strip().strip('"')
             when = when.strip().strip('"')
-            if len(what) > 3:
-                threads.append(dict(what=what[:140], when='' if when in ('-', '', 'none') else when[:40]))
+            if len(what) > 3 and what.casefold() not in ('none', 'nothing', 'n/a'):
+                threads.append(dict(what=what[:140],
+                                    when='' if when.casefold() in ('-', '', 'none') else when[:40]))
     if not facts and not threads:
         # Some models answer with JSON anyway; accept it when it parses.
         match = re.search(r'\{.*\}', raw, re.S)
@@ -776,13 +832,7 @@ class Studio(BaseHTTPRequestHandler):
     # ── notes ───────────────────────────────────────────
     def notes(self, data):
         guessed = guess_notes(data.get('messages') or [])
-        try:
-            spec = compose(data, kind='extract')
-            out = brain()(spec['prompt'], max_tokens=spec['max_tokens'], temperature=spec['temperature'],
-                          stop=['<|im_end|>', '<|im_start|>'])
-            learned = parse_notes(out['choices'][0]['text'])
-        except Exception:
-            learned = dict(facts=[], threads=[])
+        learned = learned_notes(data)
         threads = list(guessed['threads'])
         for thread in learned['threads']:
             if not any(thread['what'].lower()[:30] in t['what'].lower() for t in threads):

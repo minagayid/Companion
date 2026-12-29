@@ -220,6 +220,41 @@ class Provenance(unittest.TestCase):
         self.assertEqual(facts, ['I live in Alexandria.'])
         self.assertEqual(len(meta), 1)
 
+    def test_a_model_note_that_repeats_a_read_note_is_dropped(self):
+        # Measured on the hosted model: the reader wrote "I've been avoiding the
+        # dentist for two years..." and the model wrote "Player has avoided the
+        # dentist for two years." The player saw the same fact twice.
+        import serve
+        facts, meta = serve.note_facts(
+            ["I've been avoiding the dentist for two years and I still hav."],
+            ['Player has avoided the dentist for two years.'], '2026-12-29')
+        self.assertEqual(len(facts), 1)
+        self.assertEqual(meta[0]['source'], 'read')
+
+    def test_a_model_restatement_of_a_read_note_is_dropped(self):
+        # Measured on the hosted model: the reader kept the player's line and the
+        # model added "Player dislikes coriander, describing its taste as soapy."
+        import serve
+        facts, meta = serve.note_facts(['I hate coriander, it tastes like soap.'],
+                                       ['Player dislikes coriander, describing its taste as soapy.'],
+                                       '2026-12-29')
+        self.assertEqual(facts, ['I hate coriander, it tastes like soap.'])
+        self.assertEqual([m['source'] for m in meta], ['read'])
+
+    def test_two_different_notes_are_both_kept(self):
+        import serve
+        facts, meta = serve.note_facts(['My dog is called Biscuit.'],
+                                       ['Player works as a nurse in Cairo.'], '2026-12-29')
+        self.assertEqual(len(facts), 2)
+        self.assertEqual([m['source'] for m in meta], ['read', 'model'])
+
+    def test_none_is_not_a_note(self):
+        # The model answered "THREAD: NONE | -" and the app offered a thread called NONE.
+        import serve
+        self.assertEqual(serve.parse_notes('FACT: none\nTHREAD: NONE | -'), dict(facts=[], threads=[]))
+        self.assertEqual(serve.parse_notes('FACT: My dog is called Biscuit.\nTHREAD: NONE'),
+                         dict(facts=['My dog is called Biscuit.'], threads=[]))
+
     def test_at_most_three_notes_keep_their_labels(self):
         import serve
         guessed = [f'Fact number {i} about me.' for i in range(5)]
