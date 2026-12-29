@@ -201,5 +201,34 @@ class Modes(unittest.TestCase):
             self.assertFalse(contract(mode, '   ')[0])
 
 
+class Provenance(unittest.TestCase):
+    """Each kept fact says where it came from, and the two kinds stay distinct."""
+
+    def test_read_and_model_facts_are_labelled_separately(self):
+        import serve
+        facts, meta = serve.note_facts(['My dog is called Biscuit.'],
+                                       ['My dog is called Biscuit.', 'I live in Alexandria.'],
+                                       '2026-12-29')
+        self.assertEqual(facts, ['My dog is called Biscuit.', 'I live in Alexandria.'])
+        self.assertEqual([m['source'] for m in meta], ['read', 'model'])
+        self.assertTrue(all(m['when'] == '2026-12-29' for m in meta))
+
+    def test_a_duplicate_the_model_repeats_is_not_counted_twice(self):
+        import serve
+        facts, meta = serve.note_facts(['I live in Alexandria.'],
+                                       ['I live in Alexandria.'], '2026-12-29')
+        self.assertEqual(facts, ['I live in Alexandria.'])
+        self.assertEqual(len(meta), 1)
+
+    def test_at_most_three_notes_keep_their_labels(self):
+        import serve
+        guessed = [f'Fact number {i} about me.' for i in range(5)]
+        facts, meta = serve.note_facts(guessed, [], '2026-12-29')
+        self.assertEqual(len(facts), 3)
+        self.assertEqual(len(meta), 3)
+
+
 if __name__ == '__main__':
     unittest.main()
+
+

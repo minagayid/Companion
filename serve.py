@@ -439,6 +439,23 @@ def chat(data):
     return dict(reply=dedupe_opening(reply, last_said), broke_mode=broke)
 
 
+def note_facts(guessed, learned, noted):
+    """Facts and where each came from, in parallel lists.
+
+    The two kinds are not the same thing and the app has no business presenting
+    them as if they were: "read" is a pattern matched out of what the player typed,
+    "model" is the model's own summary of it. The date is when the note was taken,
+    not when the thing happened, and the app labels it that way.
+    """
+    facts = [(fact, 'read') for fact in guessed]
+    for fact in learned:
+        if not any(fact.lower()[:40] in f.lower() or f.lower()[:40] in fact.lower() for f, _ in facts):
+            facts.append((fact, 'model'))
+    kept = facts[:3]
+    return ([fact for fact, _ in kept],
+            [dict(source=source, when=noted) for _, source in kept])
+
+
 def parse_notes(raw):
     """Extraction is best effort: an unreadable answer means no notes, never a broken turn."""
     facts, threads = [], []
@@ -766,15 +783,12 @@ class Studio(BaseHTTPRequestHandler):
             learned = parse_notes(out['choices'][0]['text'])
         except Exception:
             learned = dict(facts=[], threads=[])
-        facts = list(guessed['facts'])
-        for fact in learned['facts']:
-            if not any(fact.lower()[:40] in f.lower() or f.lower()[:40] in fact.lower() for f in facts):
-                facts.append(fact)
         threads = list(guessed['threads'])
         for thread in learned['threads']:
             if not any(thread['what'].lower()[:30] in t['what'].lower() for t in threads):
                 threads.append(thread)
-        return dict(facts=facts[:3], threads=threads[:2])
+        facts, meta = note_facts(guessed['facts'], learned['facts'], time.strftime('%Y-%m-%d'))
+        return dict(facts=facts, facts_meta=meta, threads=threads[:2])
 
 
 if __name__ == '__main__':

@@ -268,10 +268,13 @@ button:disabled{opacity:.4;cursor:default}
 .facts{display:flex;flex-direction:column;margin-top:4px}
 .fact{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--hair)}
 .fact .n{flex:0 0 auto;width:18px;font:11px/1 var(--sans);color:var(--dim);font-variant-numeric:tabular-nums}
-.fact input{background:none;border:0;padding:2px 0;font:13.5px/1.5 var(--sans)}
+.fact input{width:100%;flex:1 1 auto;min-width:0;background:none;border:0;padding:2px 0;font:13.5px/1.5 var(--sans)}
+.fact .said{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fact .said p{flex:0 0 auto}
 .fact input:focus-visible{border:0}
 .fact p{flex:1;font:13.5px/1.5 var(--sans);color:var(--ink-2);overflow-wrap:anywhere}
 .fact .when{font:11px/1 var(--sans);color:var(--dim);flex:0 0 auto;font-variant-numeric:tabular-nums}
+.fact .src{flex:0 0 auto;font:11px/1.4 var(--sans);color:var(--dim)}
 .fact .acts{display:flex;gap:12px;flex:0 0 auto}
 .empty{font:13px/1.5 var(--sans);color:var(--dim);padding:10px 0}
 

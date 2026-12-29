@@ -8,6 +8,7 @@ const nameOf = () => (v('nick') || '').trim() || 'Alex'
 
 const KEY = {
   facts: 'companionFacts', noticed: 'companionNoticed', threads: 'companionThreads',
+  factMeta: 'companionFactMeta',
   log: 'companionLog', seen: 'companionSeen'
 }
 const CAP = 12
@@ -56,6 +57,9 @@ const write = (k, value) => {
 }
 
 let facts = read(KEY.facts, [])
+// Where each kept fact came from and when it was noted, kept alongside the facts so
+// notes stored before this existed still load (their source reads as unrecorded).
+let factMeta = read(KEY.factMeta, [])
 let noticed = read(KEY.noticed, [])
 let threads = read(KEY.threads, [])
 let log = read(KEY.log, [])          // [{role:'user'|'them', text, ts}]
@@ -421,10 +425,16 @@ function renderMemory() {
       if (!next) { input.value = fact; return }
       facts[i] = next; saveFacts()
     }
+    const src = document.createElement('small'); src.className = 'src'
+    src.textContent = sourceLine(factMeta[i])
     const del = document.createElement('button')
     del.type = 'button'; del.className = 'quiet'; del.textContent = 'Forget'
-    del.onclick = () => { facts.splice(i, 1); saveFacts() }
-    row.append(n, input, del)
+    del.onclick = () => { facts.splice(i, 1); factMeta.splice(i, 1); saveFacts() }
+    // The fact and its source stack, so a long fact is not cut off by the label
+    // sitting beside it.
+    const said = document.createElement('div'); said.className = 'said'
+    said.append(input, src)
+    row.append(n, said, del)
     box.append(row)
   })
   $('remember').disabled = facts.length >= CAP
@@ -437,20 +447,27 @@ function renderMemory() {
   }
   noticed.forEach((item, i) => {
     const row = document.createElement('div'); row.className = 'fact'
+    const body = document.createElement('div'); body.className = 'said'
     const p = document.createElement('p'); p.textContent = item.text
+    body.append(p)
+    if (item.meta) {
+      const src = document.createElement('small'); src.className = 'src'
+      src.textContent = sourceLine(item.meta)
+      body.append(src)
+    }
     const acts = document.createElement('div'); acts.className = 'acts'
     const keep = document.createElement('button')
     keep.type = 'button'; keep.className = 'quiet'; keep.textContent = 'Keep'
     keep.onclick = () => {
       if (facts.length >= CAP) { setStatus('Memory is full. Forget something first.'); return }
-      facts.push(item.text); noticed.splice(i, 1)
+      facts.push(item.text); factMeta.push(item.meta || null); noticed.splice(i, 1)
       saveFacts(); write(KEY.noticed, noticed); renderMemory()
     }
     const no = document.createElement('button')
     no.type = 'button'; no.className = 'quiet'; no.textContent = 'No'
     no.onclick = () => { noticed.splice(i, 1); write(KEY.noticed, noticed); renderMemory() }
     acts.append(keep, no)
-    row.append(p, acts)
+    row.append(body, acts)
     nbox.append(row)
   })
 
@@ -472,14 +489,29 @@ function renderMemory() {
 }
 
 function saveFacts() {
+  while (factMeta.length < facts.length) factMeta.push(null)
+  factMeta.length = facts.length
   write(KEY.facts, facts)
+  write(KEY.factMeta, factMeta)
   renderMemory()
+}
+
+const SOURCE = {
+  you: 'you typed this',
+  read: 'read from what you typed',
+  model: 'summarised by the model',
+}
+function today() { return new Date().toISOString().slice(0, 10) }
+function sourceLine(meta) {
+  if (!meta || !meta.source) return 'source not recorded'
+  const label = SOURCE[meta.source] || meta.source
+  return meta.when ? `${label} · noted ${meta.when}` : label
 }
 
 $('remember').onclick = () => {
   const text = v('fact').trim()
   if (!text || facts.length >= CAP) return
-  facts.push(text); $('fact').value = ''
+  facts.push(text); factMeta.push({ source: 'you', when: today() }); $('fact').value = ''
   saveFacts(); setStatus('')
 }
 $('fact').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('remember').click() } })
@@ -509,14 +541,18 @@ async function maybeExtract() {
   } catch { /* extraction is best effort */ }
 }
 
-function ingest(newFacts, newThreads) {
+function ingest(newFacts, newThreads, meta = []) {
   let changed = false
-  newFacts.slice(0, 3).forEach(text => {
+  newFacts.slice(0, 3).forEach((text, i) => {
     const clean = String(text || '').trim().slice(0, 200)
     if (!clean || clean.length < 4) return
     const seen = [...facts, ...noticed.map(n => n.text)].some(x => similar(x, clean) > .72)
     if (seen || noticed.length >= 6) return
-    noticed.push({ text: clean, ts: Date.now() }); changed = true
+    // The server says which kind of note this is; when it does not, the app
+    // records that it does not rather than inventing a source.
+    const source = (meta[i] && meta[i].source) || null
+    const when = (meta[i] && meta[i].when) || null
+    noticed.push({ text: clean, ts: Date.now(), meta: source ? { source, when } : null }); changed = true
   })
   newThreads.slice(0, 2).forEach(t => {
     const what = String((t && t.what) || '').trim().slice(0, 140)

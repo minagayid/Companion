@@ -146,6 +146,34 @@ the player typed and a fact the model inferred are the same string by the time t
 reach the model, so the app cannot say where a remembered thing came from, and that
 is the next thing to fix before recall can be called trustworthy.
 
+## Every kept fact now says where it came from (29 Dec)
+
+The notes were plain strings, so nothing downstream could say whether a fact was
+read out of what the player typed or summarised by the model, or when it was noted.
+Both kinds were presented the same way, as fact.
+
+`/extract` now returns `facts_meta` alongside `facts`: one `{source, when}` per
+fact, `read` for a pattern matched out of the player's own words and `model` for
+the model's summary, with the date it was noted. The Memory tab shows that under
+each line, and facts stored before this existed read "source not recorded" rather
+than being given a source they do not have. The panel's own lede says the list was
+not checked against anything else.
+
+Looked at, not assumed: a copy of the page was seeded with three stored facts - one
+typed, one read, one with no recorded source - and one suggested note, opened on
+the Memory tab in headless Chrome at 900x1100. The three labels render under their
+facts without cutting the fact text, and the suggested note carries its own line.
+Two layout faults were found that way and fixed: the suggested note's label was
+rendering to the left of its text, and a fact with a label beside it was truncated
+("I live in Alexanc"). Both now stack under the text.
+
+`test_notes.py` covers the server side: read and model facts keep separate labels,
+a duplicate the model repeats is not counted twice, and the three-note cap keeps
+its labels aligned.
+
+What this does not do: the date is when the note was taken, not when the thing
+happened, and the app still cannot say which conversation a fact came from.
+
 ### Why the stub checks did not catch it
 
 They could not. `test_modes.py` drives `chat()` with a stub that answers whatever
