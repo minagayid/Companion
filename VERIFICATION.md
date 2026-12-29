@@ -146,6 +146,21 @@ the player typed and a fact the model inferred are the same string by the time t
 reach the model, so the app cannot say where a remembered thing came from, and that
 is the next thing to fix before recall can be called trustworthy.
 
+### Why the stub checks did not catch it
+
+They could not. `test_modes.py` drives `chat()` with a stub that answers whatever
+it is told to answer, so the stub's reply passed the Chat contract only because the
+test chose a reply with a question mark in it. The real model answers a recall
+question with "Your dog is called Biscuit." - a correct answer, and one the
+contract rejected. A stub that satisfies a contract the live model cannot satisfy
+certifies the wrong thing, and it looks exactly like coverage.
+
+The rule that follows, and it applies to every mode here: a stub test may pin the
+plumbing (which prompt is sent, whether a retry happens, what is withheld), but it
+never stands in for the contract itself. Each mode's contract needs at least one
+measured exchange with the real model, and the numbers belong in this file next to
+the contract that produced them.
+
 ## Barge-in and dictation, run with a recorded microphone
 
 `test_bargein.py` gives headless Chrome a recorded 16 kHz clip as its microphone (`--use-file-for-fake-audio-capture`) and does what a person does.
