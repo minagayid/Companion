@@ -326,3 +326,40 @@ Not established by this run: whether ten turns is where long conversations start
 to drift (it did not drift here), how the local model behaves over the same ten
 turns (this ran on the hosted path only), and anything about Arabic over a long
 conversation.
+
+## Past three turns: one eleven-turn run, and what it did not settle (30 Dec)
+
+Every measurement above is two or three turns. A companion is used for an evening,
+so one conversation was run past that: eleven turns on one topic (a heavy work week,
+a report that keeps changing, a sister visiting), driven through the same `chat()`
+call the server uses, against the same hosted model.
+
+| Turns | Held the Chat contract | Withheld | Of the withheld, provider failures |
+| ---: | ---: | ---: | ---: |
+| 11 | 7 | 4 | 3 |
+
+What the seven held turns show: the model kept the thread across the run. Turn 4
+answered a turn-2 complaint as continuity ("running on empty after a heavy work
+week"), turn 8 picked up the sister from turn 3 without being reminded, and no
+reply repeated an earlier question. Latency stayed between 0.19 and 0.99 s.
+
+What the four withheld turns were:
+
+1. **A recall question at turn 6 came back empty.** "What is my dog called?" was
+   asked with no saved facts, so it was held to the Chat contract, which requires a
+   question, and a one-word answer cannot hold it. With facts in memory the recall
+   contract applies instead; the run that would have shown that was the one the
+   quota stopped (below). This is the same shape as the recall defect fixed on 29
+   Dec, one layer out: a short answer to a question the player asked is not a turn.
+2. **Three turns were the provider, not the model.** The free quota answered 429.
+   Before this run, the page labelled any failure "scripted reply · the local model
+   is not running", which is false on the hosted path and sends the player looking
+   for a runtime that was never involved. Provider failures now carry their own
+   name (`rate_limited`, `key_rejected`, `unreachable`) and the page says
+   "provider rate limited · this is not the character speaking". `test_provider_errors.py`
+   drives the real `/chat` path against a stub that answers 429, 401 and 500.
+
+What this does not prove: eleven turns is a longer sample, not a large one, and the
+run was cut short by the free quota before the recall-with-memory case was reached.
+The 4B local path is still unmeasured on this machine. A quality claim about a
+companion is a claim about an evening, and this is one sitting.

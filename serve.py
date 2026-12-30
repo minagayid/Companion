@@ -52,6 +52,25 @@ API_MODEL = os.environ.get('COMPANION_API_MODEL', '').strip() or {
 }.get(PROVIDER, '')
 
 
+def provider_failure(exc):
+    """What went wrong at the provider, in one word a player can act on.
+
+    A hosted request can fail for reasons that have nothing to do with the
+    character: the free quota is spent, the key is not accepted, the network is
+    down. Reporting any of those as "the local model is not running" sends the
+    player looking for a runtime that was never involved, so the failure is named
+    here and carried to the page.
+    """
+    code = getattr(exc, 'code', None)
+    if code == 429:
+        return 'rate_limited'
+    if code in (401, 403):
+        return 'key_rejected'
+    if code is not None:
+        return 'provider_error'
+    return 'unreachable'
+
+
 def hosted(messages, *, max_tokens=210, temperature=.46, stream=True):
     """One request to the hosted provider. Returns text, or a generator of pieces."""
     if PROVIDER not in API_BASE:
@@ -454,6 +473,19 @@ def chat(data):
     return dict(reply=dedupe_opening(reply, last_said), broke_mode=broke)
 
 
+def chat_safe(data):
+    """chat(), with a provider failure named instead of swallowed.
+
+    The stream path already reports its own failures; this is the one-shot path
+    the tests and the smoke run use, and an exception there used to reach the
+    caller as if the model had said nothing.
+    """
+    try:
+        return chat(data)
+    except Exception as exc:  # noqa: BLE001 - the point is to name it, not to crash
+        return dict(reply='', broke_mode=True, provider_error=provider_failure(exc))
+
+
 def learned_notes(data):
     """The model's own notes, from whichever provider is configured.
 
@@ -802,7 +834,7 @@ class Studio(BaseHTTPRequestHandler):
                     llm = brain()
             except Exception as e:
                 print('Model unavailable:', type(e).__name__, e, flush=True)
-                emit(dict(type='error', message='model unavailable'))
+                emit(dict(type='error', message='model unavailable', kind=provider_failure(e)))
                 return
             arabic = bool(re.search('[ء-ي]', str(data['messages'][-1]['content'])))
             # Short factual or listening replies are filtered as a whole, so they are not streamed.
@@ -831,7 +863,7 @@ class Studio(BaseHTTPRequestHandler):
                 return
             except Exception as e:
                 print('Stream failed:', type(e).__name__, e, flush=True)
-                emit(dict(type='error', message='generation failed'))
+                emit(dict(type='error', message='generation failed', kind=provider_failure(e)))
                 return
             last_said = next((str(m.get('content')) for m in reversed(data['messages'][:-1])
                               if m.get('role') == 'assistant'), '')

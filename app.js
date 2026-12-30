@@ -265,7 +265,7 @@ async function send(text, repeat = false) {
   const reading = 420 + Math.min(1500, clean.length * 16) + Math.random() * 420
   await new Promise(done => setTimeout(done, reading))
   if (epoch !== id) return
-  let reply = '', node = null, meta = null, scripted = false, brokeMode = false
+  let reply = '', node = null, meta = null, scripted = false, brokeMode = false, failure = null
   const ensure = () => {
     if (!node) {
       typingNode && typingNode.remove()
@@ -304,6 +304,7 @@ async function send(text, repeat = false) {
           reply = ev.text || reply; meta = ev.meta || null
           brokeMode = !!ev.fallback
         } else if (ev.type === 'error') {
+          failure = ev.kind || 'runtime'
           throw new Error(ev.message || 'runtime error')
         }
       }
@@ -330,9 +331,17 @@ async function send(text, repeat = false) {
   if (scripted) {
     const flag = document.createElement('div')
     flag.className = 'flag'
-    flag.textContent = brokeMode
-      ? 'scripted reply · the model could not hold this mode'
-      : 'scripted reply · the local model is not running'
+    // A provider failure is not a silent model and not a broken mode: naming it
+    // wrong sends the player looking for a local runtime that was never running.
+    flag.textContent = failure === 'rate_limited'
+      ? 'provider rate limited · this is not the character speaking'
+      : failure === 'key_rejected'
+        ? 'provider rejected the key · this is not the character speaking'
+        : failure === 'unreachable' || failure === 'provider_error'
+          ? 'provider could not be reached · this is not the character speaking'
+          : brokeMode
+            ? 'scripted reply · the model could not hold this mode'
+            : 'scripted reply · the local model is not running'
     el.append(flag)
   } else if (meta) {
     const flag = document.createElement('div')
