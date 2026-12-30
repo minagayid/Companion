@@ -367,10 +367,20 @@ def strip_assistant_speak(text):
     return re.sub(r'\s{2,}', ' ', text).strip()
 
 
+# Third-person talk about the player is the model's own reasoning leaking into
+# the reply: on turn 2 of a ten-turn hosted conversation it answered "The user is
+# a nurse on night shifts in Cairo. They mention their sister Rana's wedding in
+# May..." That reply asked a question, so the Chat contract passed it and the
+# leak reached the screen. A reply talks to the player, never about him.
+NARRATES = re.compile(r'\b(?:the user|the player)\b', re.I)
+
+
 def contract(mode, text):
     """What each mode promises, checked on the finished reply."""
     if not text.strip():
         return False, 'empty'
+    if NARRATES.search(text):
+        return False, 'talked about the player'
     if mode == 'Recall':
         # A recall answer is an answer, not a turn. Held to the Chat contract it
         # failed every time - "Biscuit" asks no question - so every recall reply
@@ -404,9 +414,14 @@ def enforce(mode, text, strict_cue, spec, llm, arabic):
     """
     original = text.strip()
     cleaned = strip_assistant_speak(original)
-    ok, _ = contract(mode, cleaned)
+    ok, why = contract(mode, cleaned)
     if ok:
         return cleaned, False
+    if why == 'talked about the player':
+        # The retry has to say what broke, or it is not a retry: the cue only asked
+        # for a question, which the leaked reasoning already had.
+        strict_cue = (strict_cue + '\nTalk to the player directly. Never describe them as '
+                      '"the user" or "the player".')
     try:
         second = llm(str(spec.get('prompt', '')) + '\n\n' + strict_cue,
                      max_tokens=spec['max_tokens'], temperature=.5, top_p=.9,
